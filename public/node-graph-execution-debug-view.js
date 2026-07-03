@@ -1,4 +1,26 @@
-function renderNodeGraphExecutionPlanDebug(plan = compileNodeGraphExecutionPlan()) {
+// This panel sits far down a scrollable sidebar (~2000px below the fold in
+// the default layout) -- it's present in the DOM and not display:none, so
+// offsetParent alone can't tell "on screen" from "scrolled out of view".
+// An IntersectionObserver tracks real viewport visibility asynchronously,
+// off the hot path, instead of forcing a synchronous layout reflow via
+// getBoundingClientRect() on every call (which the old code effectively
+// did indirectly by always recomputing and writing to the DOM regardless).
+let nodeGraphExecutionPlanDebugVisible = false;
+let nodeGraphExecutionPlanDebugObserver = null;
+
+function nodeGraphEnsureExecutionPlanDebugObserver(status) {
+  if (nodeGraphExecutionPlanDebugObserver || typeof IntersectionObserver === "undefined") {
+    return;
+  }
+  nodeGraphExecutionPlanDebugObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      nodeGraphExecutionPlanDebugVisible = entry.isIntersecting;
+    }
+  });
+  nodeGraphExecutionPlanDebugObserver.observe(status);
+}
+
+function renderNodeGraphExecutionPlanDebug(providedPlan) {
   const status = document.getElementById("nodeExecutionPlanStatus");
   const debug = document.getElementById("nodeExecutionPlanDebug");
   const jsonStatus = document.getElementById("nodeExecutionJsonStatus");
@@ -7,6 +29,18 @@ function renderNodeGraphExecutionPlanDebug(plan = compileNodeGraphExecutionPlan(
   if (!status || !debug || !jsonStatus || !sketch || !sketchStatus) {
     return;
   }
+  nodeGraphEnsureExecutionPlanDebugObserver(status);
+  // The old `plan = compileNodeGraphExecutionPlan()` default parameter ran
+  // a full graph recompile on every call regardless of visibility -- and
+  // this function is called with no argument from every slider "input"
+  // event during a drag (node-graph-slider-dragging.js), so a full
+  // recompile plus several DOM writes ran dozens of times per second for
+  // a panel that's normally scrolled off screen. That's what caused the
+  // reported 60fps -> 14fps drop while dragging a slider.
+  if (providedPlan === undefined && !nodeGraphExecutionPlanDebugVisible) {
+    return;
+  }
+  const plan = providedPlan || compileNodeGraphExecutionPlan();
   const stateReadCount = nodeGraphStateReadCount(plan);
   const activeNodeText = nodeGraphActiveNodeText(plan);
   const activeWireText = nodeGraphActiveWireText(plan);

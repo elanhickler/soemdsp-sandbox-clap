@@ -9959,7 +9959,7 @@ def require_node_graph_mvp_contract() -> None:
         "currentPatchFingerprint()",
         "lastRender()",
         "live()",
-        "function renderNodeGraphExecutionPlanDebug(plan = compileNodeGraphExecutionPlan())",
+        "function renderNodeGraphExecutionPlanDebug(providedPlan)",
         "function renderNodeGraphExecutionOrderBadges(plan)",
         "function renderNodeGraphExecutionPlanSummary(plan)",
         "badge.dataset.executionState = \"active\"",
