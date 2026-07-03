@@ -134,12 +134,19 @@ body.node-boot-fading .shell {
   opacity: 0.28;
   line-height: 1.5;
   text-align: center;
+  /* Fixed-width digits so a value with more/fewer digits (or a minus sign)
+     never changes the rendered width of a number -- this is what actually
+     prevents the layout jitter, not just hiding it. */
+  font-variant-numeric: tabular-nums;
 }
 
-.node-boot-sysinfo:not(:empty)::before {
-  content: "\00b7\00a0\00a0";
-  opacity: 0.5;
-}
+/* The "· " separator is part of the element's own placeholder text (set
+   immediately on load, before the async GPU/RAM probe resolves) rather
+   than a ::before keyed off :not(:empty) -- that old rule made the
+   separator pop into existence the instant real data replaced the empty
+   string, causing a one-time layout shift right at boot. Reserving the
+   separator (and a same-shaped placeholder) up front means the final
+   text swap changes only the words, never the presence of the prefix. */
 
 .node-boot-loading-messages {
   margin-top: auto;

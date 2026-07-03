@@ -1,7 +1,24 @@
+// "·  " is a middle dot plus two non-breaking spaces --
+// rendered as part of the text itself (see renderNodeBootSysinfo) so it's
+// present from the very first paint, not popped in later by CSS once the
+// element stops being empty.
+const NODE_BOOT_SYSINFO_PREFIX = "·  ";
+
 function renderNodeBootSysinfo(parts) {
   const el = document.getElementById("nodeBootSysinfo");
   if (!el) return;
-  el.textContent = parts.filter(Boolean).join("  |  ");
+  const joined = parts.filter(Boolean).join("  |  ");
+  el.textContent = joined ? NODE_BOOT_SYSINFO_PREFIX + joined : "";
+}
+
+// Only ever renders a finite, non-negative number -- a stray negative
+// value (or NaN/Infinity from a probe that returned garbage) previously
+// could land in the string with no guard at all, which is exactly the
+// kind of thing that both looks broken and, if it ever changed a digit
+// count between runs, changes the rendered width of the line.
+function safeBootSysinfoNumber(value) {
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 ? num : null;
 }
 
 function probeWebGLVRAM(gl) {
@@ -30,16 +47,52 @@ function probeWebGLVRAM(gl) {
   return mb || null;
 }
 
+function formatBootSysinfoVram(vramMB) {
+  const safeVram = safeBootSysinfoNumber(vramMB);
+  if (!safeVram) return null;
+  return safeVram >= 1024 ? `${Math.round(safeVram / 1024)} GB VRAM` : `${safeVram} MB VRAM`;
+}
+
+// Tauri's WebView2 window can still report screen.width/height as 0 for a
+// handful of frames after the page starts executing, before the OS has
+// finished sizing the actual window -- polling a few animation frames
+// before giving up (rather than reading once, immediately) is what fixes
+// the "Screen: 0×0" case, not a formatting change.
+function waitForBootScreenDimensions(maxAttempts = 30) {
+  return new Promise((resolve) => {
+    let attempts = 0;
+    function attempt() {
+      const width = safeBootSysinfoNumber(screen.width);
+      const height = safeBootSysinfoNumber(screen.height);
+      if ((width && height) || attempts >= maxAttempts) {
+        resolve({
+          width: width || safeBootSysinfoNumber(window.innerWidth) || null,
+          height: height || safeBootSysinfoNumber(window.innerHeight) || null,
+        });
+        return;
+      }
+      attempts += 1;
+      requestAnimationFrame(attempt);
+    }
+    attempt();
+  });
+}
+
 async function populateNodeBootSysinfo() {
   const el = document.getElementById("nodeBootSysinfo");
   if (!el) return;
+  // Placeholder text right away so the "· " prefix, and roughly the
+  // final text's width, are on screen from first paint -- the real values
+  // below replace this in place rather than growing the element from
+  // empty, which is what caused the boot-time layout jitter.
+  renderNodeBootSysinfo(["detecting system info…"]);
 
   // CPU core count is hidden for now -- feels too close to a fingerprinting
   // detail for users to be comfortable seeing on a loading screen.
   const cpuStr = null;
 
   // RAM
-  const ramGB = navigator.deviceMemory;
+  const ramGB = safeBootSysinfoNumber(navigator.deviceMemory);
   const ramStr = ramGB ? `RAM: ${ramGB} GB` : null;
 
   // GPU from WebGL
@@ -73,7 +126,7 @@ async function populateNodeBootSysinfo() {
         }
         if (info) {
           const desc = info.description || info.device || gpuName;
-          const vramStr = vramMB ? `${vramMB >= 1024 ? `${Math.round(vramMB / 1024)} GB` : `${vramMB} MB`} VRAM` : null;
+          const vramStr = formatBootSysinfoVram(vramMB);
           const gpuParts = [vramStr, desc || gpuName].filter(Boolean);
           gpuStr = gpuParts.length ? `GPU: ${gpuParts.join(", ")}` : null;
         }
@@ -82,7 +135,7 @@ async function populateNodeBootSysinfo() {
   } catch (_) {}
 
   if (!gpuStr) {
-    const vramStr = vramMB ? `${vramMB >= 1024 ? `${Math.round(vramMB / 1024)} GB` : `${vramMB} MB`} VRAM` : null;
+    const vramStr = formatBootSysinfoVram(vramMB);
     const gpuParts = [vramStr, gpuName].filter(Boolean);
     gpuStr = gpuParts.length ? `GPU: ${gpuParts.join(", ")}` : null;
   }
@@ -110,9 +163,15 @@ async function populateNodeBootSysinfo() {
     }
   }
 
-  // Screen
-  const dpr = Math.round(window.devicePixelRatio * 100) / 100;
-  const screenStr = `Screen: ${screen.width}×${screen.height}${dpr !== 1 ? ` @${dpr}x` : ""}`;
+  // Screen -- polls briefly for real dimensions (see waitForBootScreenDimensions)
+  // instead of reading screen.width/height once, which is what previously
+  // produced "Screen: 0×0" in the Tauri window before it finished sizing.
+  const { width: screenWidth, height: screenHeight } = await waitForBootScreenDimensions();
+  const rawDpr = safeBootSysinfoNumber(window.devicePixelRatio);
+  const dpr = rawDpr ? Math.round(rawDpr * 100) / 100 : 1;
+  const screenStr = screenWidth && screenHeight
+    ? `Screen: ${screenWidth}×${screenHeight}${dpr !== 1 ? ` @${dpr}x` : ""}`
+    : null;
 
   renderNodeBootSysinfo([cpuStr, gpuStr, ramStr, osStr, browserStr, screenStr]);
 }
