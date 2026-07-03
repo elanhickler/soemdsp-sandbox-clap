@@ -127,13 +127,24 @@ function denormalizeNodeGraphSmootherSignal(signal, metadata = {}) {
   return Number.isFinite(range) && range > 0 ? min + range * clampNodeSliderValue(signal, 0, 1) : signal;
 }
 
-// smoothingSeconds metadata is now interpreted as a SAMPLE COUNT, not
-// seconds: -1 bypasses smoothing entirely, 0 uses the current block size
-// as the smoothing window, and any N > 0 smooths over exactly N samples.
-// Unset/non-finite values fall back to the global auto-smoothing seconds.
+// metadata.smoothingSeconds is human-readable seconds; this pipeline works
+// in sample counts internally (0 = current block size, -1 = bypass). See
+// the identical fix/rationale in node-live-audio-worklet.js's
+// smoothingSecondsFromMetadata -- this is the offline/preview-render
+// evaluator's parallel copy of that same logic, which had the same bug:
+// Number(null) === 0 in JS silently turned every unconfigured parameter's
+// "use the adaptive default" sentinel into an explicit "one block" value.
 function nodeGraphParameterSmoothingSecondsFromMetadata(metadata = {}) {
-  const value = Number(metadata.smoothingSeconds);
-  return Number.isFinite(value) ? Math.round(value) : null;
+  const raw = metadata?.smoothingSeconds;
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return 0;
+  }
+  const rate = Math.max(1, Number(nodeGraphMvp?.sampleRate) || 44100);
+  return Math.round(seconds * rate);
 }
 
 function nodeGraphResolveSmoothingSecondsForSamples(smoothingSamples, frames, rate) {

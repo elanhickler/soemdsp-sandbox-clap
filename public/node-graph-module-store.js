@@ -29,9 +29,10 @@ const nodeGraphModuleStoreTypes = Object.freeze([
   "surgeOscillator",
   "arpeggiator",
   "spiral",
+  "fractalSpiral",
   "blubb",
   "boing",
-  "keplerBoukamp",
+  "keplerBouwkamp",
   "mushroom",
   "nyquistShannon",
   "radar",
@@ -419,6 +420,12 @@ const nodeGraphModuleStoreCatalog = Object.freeze({
     label: "Jerobeam Spiral",
     notes: ["attractor motion", "rotation", "density and morph controls"],
   },
+  fractalSpiral: {
+    category: "Jerobeam",
+    description: "Self-affine Weierstrass-style fractal spiral: N rotating copies of itself, each spun faster and scaled down, summed into one curve with a real, tunable Hausdorff dimension.",
+    label: "Fractal Spiral",
+    notes: ["fractal", "self-similar", "logarithmic spiral", "Weierstrass function"],
+  },
   blubb: {
     category: "Jerobeam",
     description: "Placeholder for the Jerobeam Blubb motion engine.",
@@ -431,10 +438,10 @@ const nodeGraphModuleStoreCatalog = Object.freeze({
     label: "Jerobeam Boing",
     notes: ["placeholder", "jerobeam"],
   },
-  keplerBoukamp: {
+  keplerBouwkamp: {
     category: "Jerobeam",
-    description: "Placeholder for the Jerobeam Kepler-Boukamp motion engine.",
-    label: "Jerobeam KeplerBoukamp",
+    description: "Placeholder for the Jerobeam Kepler-Bouwkamp motion engine.",
+    label: "Jerobeam Kepler-Bouwkamp",
     notes: ["placeholder", "jerobeam"],
   },
   mushroom: {

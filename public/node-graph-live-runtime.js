@@ -1676,7 +1676,7 @@ async function createNodeGraphLiveWorkletNode(context) {
     throw new Error("AudioWorklet unavailable");
   }
   await nodeGraphLiveAwaitStartup(
-    context.audioWorklet.addModule("./public/node-live-audio-worklet.js?v=smoothing-fix-debug-removed-20260707"),
+    context.audioWorklet.addModule("./public/node-live-audio-worklet.js?v=jerobeam-integration-20260708"),
     "AudioWorklet startup timed out",
   );
   const workletNode = new AudioWorkletNode(
