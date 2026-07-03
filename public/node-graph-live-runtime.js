@@ -1676,7 +1676,7 @@ async function createNodeGraphLiveWorkletNode(context) {
     throw new Error("AudioWorklet unavailable");
   }
   await nodeGraphLiveAwaitStartup(
-    context.audioWorklet.addModule("./public/node-live-audio-worklet.js?v=surge-osc-plus-simd-block-processing-20260706"),
+    context.audioWorklet.addModule("./public/node-live-audio-worklet.js?v=smoothing-fix-debug-removed-20260707"),
     "AudioWorklet startup timed out",
   );
   const workletNode = new AudioWorkletNode(

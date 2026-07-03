@@ -16,6 +16,19 @@ function normalizeNodeSliderCurveAmount(value, fallback = 0) {
 }
 
 function normalizeNodeGraphMetadataSmoothingSeconds(value) {
+  // null/undefined is the legitimate "not configured, use the adaptive
+  // auto-smoothing default" sentinel used throughout this metadata
+  // pipeline and by the worklet's own smoothingSecondsFromMetadata.
+  // Number(null) === 0 in JS, and 0 passes both checks below, so without
+  // this explicit check every parameter that's never had an explicit
+  // smoothingSeconds override -- which is virtually every parameter in
+  // the app except Sabrina Reverb's two -- got silently normalized to an
+  // explicit 0 instead of staying null, baking a near-instant one-block
+  // smoothing time into every freshly-created node's paramMeta at
+  // creation time, before the worklet ever saw it.
+  if (value === null || value === undefined) {
+    return null;
+  }
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 ? number : null;
 }

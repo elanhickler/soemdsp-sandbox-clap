@@ -2407,13 +2407,35 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     return delta;
   }
 
-  // smoothingSeconds metadata is now interpreted as a SAMPLE COUNT, not
-  // seconds: -1 bypasses smoothing entirely, 0 uses the current block size
-  // as the smoothing window, and any N > 0 smooths over exactly N samples.
-  // Unset/non-finite values fall back to the global autoSmoothingSeconds.
+  // metadata.smoothingSeconds is human-readable seconds everywhere it's
+  // authored or displayed -- module definitions (e.g. Sabrina Reverb's
+  // diffusionSize/delaySize: 0.05, meaning 50ms), the per-parameter
+  // metaparameter editor's UI label ("smoothing time... Ns"), tooltips.
+  // The rest of this smoothing pipeline (resolveSmoothingSecondsForSamples
+  // below) works in sample counts, with 0 meaning "use the current block
+  // size" and -1 meaning "bypass smoothing entirely". This function's job
+  // is the seconds -> samples conversion between those two domains.
+  //
+  // A previous version skipped the conversion and rounded the seconds
+  // value directly as if it were already a sample count -- Sabrina's
+  // 0.05s became Math.round(0.05) = 0 samples, collapsing its configured
+  // 50ms smoothing down to a single audio block (~2.9ms). Worse,
+  // Number(null) === 0 in JS meant every OTHER parameter's unset
+  // smoothingSeconds (metadata value: null, meaning "no override, use the
+  // adaptive autoSmoothingSeconds default") also silently landed on that
+  // same near-instant one-block behavior instead of actually falling
+  // through to the auto-smoothing default -- audibly indistinguishable
+  // from no smoothing at all for virtually every parameter in the app.
   smoothingSecondsFromMetadata(metadata = {}) {
-    const value = Number(metadata?.smoothingSeconds);
-    return Number.isFinite(value) ? Math.round(value) : null;
+    const raw = metadata?.smoothingSeconds;
+    if (raw === null || raw === undefined) {
+      return null;
+    }
+    const seconds = Number(raw);
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      return 0;
+    }
+    return Math.round(seconds * sampleRate);
   }
 
   resolveSmoothingSecondsForSamples(smoothingSamples, frames, rate = sampleRate) {
