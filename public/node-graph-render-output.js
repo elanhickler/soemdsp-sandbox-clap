@@ -191,6 +191,10 @@ function setNodeGraphAudioStats(peak = 0, rms = 0, details = {}) {
 }
 
 function markNodeGraphRenderPending(summary = "") {
+  // nodeGraphMvp.rendered is already null once any edit has marked the
+  // graph pending -- every subsequent call this same drag/edit session is
+  // re-confirming a state that hasn't structurally changed.
+  const alreadyPending = nodeGraphMvp.rendered === null;
   stopNodeGraphRenderedPlayback();
   nodeGraphMvp.rendered = null;
   clearNodeGraphRenderedModuleScopeBuffers();
@@ -200,7 +204,16 @@ function markNodeGraphRenderPending(summary = "") {
   document.getElementById("nodeGraphRenderStatus").className = "pill warn";
   setNodeGraphAudioStats();
   const outputSummary = document.getElementById("nodeOutputSummary");
-  if (outputSummary) {
+  // nodeGraphRenderPendingSummary() runs a full compileNodeGraphExecutionPlan()
+  // just to read off a schedule-order string that only changes when nodes
+  // or wires change -- not when a parameter value does. Every "input"
+  // event during a slider drag calls this function (module-rendering.js's
+  // slider handler) with no explicit summary, so without this guard the
+  // whole graph got recompiled again every single tick just to produce
+  // text identical to what was already on screen. This was the second,
+  // independent source (alongside the execution-plan debug panel fix)
+  // behind the reported 60fps -> 14fps slider-drag stutter.
+  if (outputSummary && (summary || !alreadyPending)) {
     outputSummary.textContent = summary || nodeGraphRenderPendingSummary();
   }
   renderNodeGraphExecutionPlanDebug();
