@@ -26,6 +26,12 @@ html {
   scrollbar-gutter: stable both-edges;
 }
 
+/* Modular view is full-bleed -- the reserved gutter is exactly the "useless
+   gap" around edge-hugging elements like the back button. */
+html:has(.node-wiring-panel.modular-only-view) {
+  scrollbar-gutter: auto;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -903,7 +909,7 @@ audio {
 }
 
 .node-wiring-panel.modular-only-view {
-  --node-modular-only-inset: 12px;
+  --node-modular-only-inset: 0px;
   display: grid;
   place-items: center;
   min-height: 100dvh;
@@ -911,11 +917,6 @@ audio {
   padding: 0;
   border-color: transparent;
   position: relative;
-}
-
-/* Full-screen "no nonsense" embed (?hideui=1): kill remaining chrome. */
-.soemdsp-hide-ui .node-wiring-panel.modular-only-view {
-  --node-modular-only-inset: 0px;
 }
 
 .soemdsp-hide-ui .node-modular-only-back-button,
@@ -3597,6 +3598,11 @@ audio {
   max-width: calc(100% - (var(--node-modular-only-inset) * 2));
   max-height: calc(100dvh - (var(--node-modular-only-inset) * 2));
   margin: auto;
+  border-color: transparent;
+}
+
+.node-wiring-panel.modular-only-view.modular-border-visible .node-graph-workspace {
+  border-color: var(--line);
 }
 
 .node-modular-only-back-button {
@@ -3616,10 +3622,21 @@ audio {
   line-height: 1;
   background: rgba(17, 20, 24, 0.9);
   box-shadow: 0 0 0 1px rgba(7, 10, 13, 0.9);
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
 .node-wiring-panel.modular-only-view .node-modular-only-back-button {
   display: inline-flex;
+}
+
+.node-wiring-panel.modular-only-view .node-modular-only-back-button:hover,
+.node-wiring-panel.modular-only-view .node-modular-only-back-button:focus-visible {
+  opacity: 1;
+}
+
+.node-wiring-panel.modular-only-view .node-graph-resize-handle {
+  display: none !important;
 }
 
 .node-graph-workspace.panning {
@@ -11873,19 +11890,16 @@ input[data-global-scope-number-drag="true"]:not([readonly]):focus,
   white-space: nowrap;
 }
 
-.node-trace-display-settings-popover .node-trace-display-dot1-title,
-.node-trace-display-settings-popover .node-trace-display-dot2-title {
+.node-trace-display-settings-popover .node-trace-display-dot1-title {
   grid-template-columns: minmax(0, 1fr) 28px;
   place-items: center stretch;
 }
 
-.node-trace-display-settings-popover .node-trace-display-dot1-title > span,
-.node-trace-display-settings-popover .node-trace-display-dot2-title > span {
+.node-trace-display-settings-popover .node-trace-display-dot1-title > span {
   justify-self: center;
 }
 
-.node-trace-display-settings-popover .node-trace-display-dot1-title > input,
-.node-trace-display-settings-popover .node-trace-display-dot2-title > input {
+.node-trace-display-settings-popover .node-trace-display-dot1-title > input {
   justify-self: center;
   margin: 0;
 }

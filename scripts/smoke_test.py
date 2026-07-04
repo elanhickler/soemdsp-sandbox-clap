@@ -141,6 +141,8 @@ PUBLIC_SCRIPT_PATHS = (
     "./public/node-graph-module-actions.js",
     "./public/node-graph-code-screen.js",
     "./public/node-graph-module-scopes.js",
+    "./public/node-graph-stereo-scope.js",
+    "./public/node-graph-phosphor-scope.js",
     "./public/node-graph-shader-script.js",
     "./public/node-graph-canvas-script.js",
     "./public/node-graph-module-factories.js",
@@ -158,7 +160,6 @@ PUBLIC_SCRIPT_PATHS = (
     "./public/node-graph-slider-readout.js",
     "./public/node-graph-slider-readout-controls.js",
     "./public/node-graph-ghost-sliders.js",
-    "./public/node-graph-gpu-additive-backend.js",
     "./public/node-code-settings-editor.js",
     "./public/node-graph-metadata-editor.js",
     "./public/node-graph-render-settings.js",
@@ -514,7 +515,6 @@ REQUIRED_SHELL_IDS = {
     "nodeLiveInputMeter",
     "nodeLiveMicStatus",
     "nodeLiveMeter",
-    "nodeGpuAdditiveStatus",
     "nodeLivePlanStatus",
     "nodeLiveRouteStatus",
     "nodeLiveStatus",
@@ -6276,7 +6276,6 @@ def require_node_graph_mvp_contract() -> None:
         "nodeLiveStatus",
         "nodeLiveEngineStatus",
         "nodeLiveMeter",
-        "nodeGpuAdditiveStatus",
         "nodeLivePlanStatus",
         "nodeLiveRouteStatus",
         "nodeBadValueMonitorButton",
@@ -6344,29 +6343,17 @@ def require_node_graph_mvp_contract() -> None:
         "nodeMasterScopeDotCore1Brightness",
         "nodeMasterScopeDotCore1Color",
         "nodeMasterScopeDotCore1Preview",
-        "nodeMasterScopeDotCore2Enabled",
-        "nodeMasterScopeDotCore2Size",
-        "nodeMasterScopeDotCore2Brightness",
-        "nodeMasterScopeDotCore2Color",
-        "nodeMasterScopeDotCore2Preview",
         "Trace dot image layers",
         "Dot 1",
-        "Dot 2",
         "<span>size px</span>",
         'id="nodeMasterScopeDotCore1Size" type="number" min="0.01" max="10"',
         'id="nodeMasterScopeDotCore1Color" type="color"',
-        'id="nodeMasterScopeDotCore2Size" type="number" min="0.01" max="10"',
         'id="nodeMasterScopeDotCore1Brightness" type="number" min="0" max="40"',
-        'id="nodeMasterScopeDotCore2Brightness" type="number" min="0" max="40"',
-        'id="nodeMasterScopeDotCore2Color" type="color"',
         'id="nodeMasterScopeDiscontinuitySkipSamples" type="number" min="0" max="2" step="1"',
         'data-global-scope-dot-toggle="dot1"',
-        'data-global-scope-dot-toggle="dot2"',
         'aria-pressed="false">Dot 1</button>',
-        'aria-pressed="true">Dot 2</button>',
         "nodeMasterScopeDotPreview",
         "Generated display dot 1 image preview",
-        "Generated display dot 2 image preview",
         "Generated display combined dot image preview",
         "nodeMasterScopeBackgroundColor",
         "display background",
@@ -6383,9 +6370,6 @@ def require_node_graph_mvp_contract() -> None:
         "data-global-scope-input=\"dotCore1Size\"",
         "data-global-scope-input=\"dotCore1Brightness\"",
         "data-global-scope-input=\"dotCore1Color\"",
-        "data-global-scope-input=\"dotCore2Size\"",
-        "data-global-scope-input=\"dotCore2Brightness\"",
-        "data-global-scope-input=\"dotCore2Color\"",
         "data-global-scope-input=\"backgroundColor\"",
         "nodeModuleSlidersToggleButton",
         "Hide Sliders",
@@ -10395,64 +10379,10 @@ def require_node_graph_mvp_contract() -> None:
         "function readNodeGraphLiveSmoothedParam(runtime, node, key, fallback, frame, frames)",
         'readNodeGraphLiveEffectiveParam(',
         "function setNodeGraphLiveMeter(",
-        "function setNodeGraphGpuAdditiveStatus(",
-        "function nodeGraphGpuAdditiveRecipeText(queue = {})",
-        "function nodeGraphGpuAdditiveAdapterText(adapter = null)",
         "meter.dataset.liveClips = String(clipCount)",
         "meter.dataset.liveProtectionMutes = String(protectionMuteCount)",
         "meter.dataset.liveBadNumbers = String(badNumberCount)",
-        "renderTargets: new Map()",
-        "deviceLostReason: \"\"",
-        "function nodeGraphResetGpuAdditiveBackend(reason = \"\")",
-        "nodeGraphGpuAdditiveState.renderTargets.values()",
-        "nodeGraphGpuAdditiveState.deviceLostReason = reason",
-        "device.lost.then((info) =>",
-        "deviceLostReason: nodeGraphGpuAdditiveState.deviceLostReason || \"\"",
-        "const nodeGraphGpuAdditiveMaxRenderTargets = 48",
-        "function nodeGraphDestroyGpuAdditiveRenderTarget(target)",
-        "function nodeGraphTrimGpuAdditiveRenderTargets()",
-        "buffer.destroy()",
-        "function nodeGraphGpuAdditiveRenderTarget(device, pipeline, frameCount, cacheKey = \"\")",
-        "fn dampingAmplitude(harmonic: u32, maxHarmonics: u32, ratio: f32, curveValue: f32, algorithm: u32) -> f32",
-        "fn harmonicAmplitude(harmonic: u32, waveform: u32, modA: f32) -> f32",
-        "fn harmonicBasePhase(harmonic: u32, waveform: u32, modA: f32) -> f32",
-        "paramsFloat[8] = clampNodeSliderValue(Number(params.modA) || 0, 0, 1)",
-        "paramsUint[14] = 0",
-        "device.queue.writeBuffer(target.paramsBuffer, 0, paramsArray)",
-        "cachedTarget: Boolean(cacheKey)",
-        "gpuRecipe: \"full-additive-v1\"",
-        "adapter: nodeGraphGpuAdditiveState.adapterInfo || null",
-        "waveform: paramsUint[5]",
-        "const nodeGraphGpuAdditiveDefaultTargetChunks = 6",
-        "const nodeGraphGpuAdditiveMaxTargetChunks = 11",
-        "const nodeGraphGpuAdditiveMaxInFlightChunks = 3",
-        "const hasGraphInput = (plan.graphConnections || []).some((connection) =>",
-        "return !hasSignalInput && !hasModulationInput && !hasGraphInput",
-        "function nodeGraphBeginGpuAdditivePrime(plan)",
-        "function nodeGraphFinishGpuAdditivePrime(reason = \"ready\")",
-        "setNodeGraphLiveStatus(\"priming\", \"warn\")",
-        "setNodeGraphLiveScheduleStatus(\"gpu additive priming\", \"warn\")",
-        "nodeGraphFinishGpuAdditivePrime(\"timeout\")",
-        "nodeGraphFinishGpuAdditivePrime(\"ready\")",
         "nodeGraphSetLivePlanRunningStatus(plan)",
-        "completedChunks: new Map()",
-        "inFlightSlots: new Set()",
-        "nextChunkSequence: 0",
-        "pendingChunks: 0",
-        "sendChunkSequence: 0",
-        "const postOrderedGpuAdditiveChunks = (node, state, version) =>",
-        "while (state.completedChunks.has(state.sendChunkSequence))",
-        "sequence: chunk.sequence",
-        "droppedChunks: Math.max(0, Number(queue.droppedChunks) || 0)",
-        "heldSamples: Math.max(0, Number(queue.heldSamples) || 0)",
-        "heldGain: Number.isFinite(Number(queue.heldGain)) ? Number(queue.heldGain) : 1",
-        "state.queueChunks + state.pendingChunks + state.completedChunks.size < targetChunks",
-        "const renderGeneration = Number(state.generation) || 0",
-        "const renderSequence = state.nextChunkSequence",
-        "`${node.id}:${renderGeneration}:${renderSlot}`",
-        "renderMs: Math.max(0, renderEndedAt - renderStartedAt)",
-        "reason: \"WebGPU additive renderer unavailable\"",
-        "state.targetChunks = Math.min(",
         "protected ${protectionMuteCount}",
         "nodeGraphOutputSampleClipped(frameOutput.left)",
         "nodeGraphOutputSampleTripsEarProtection(frameOutput.left)",
@@ -10998,20 +10928,16 @@ def require_node_graph_mvp_contract() -> None:
         "function renderNodeGraphModuleScopeDotPreview(",
         "nodeGraphModuleScopeGeneratedDotTextureData({",
         "core1Color,\n      core1Size",
-        "core2Color,\n      core2Size",
         "context.putImageData(imageData, 0, 0)",
         "function renderNodeGraphModuleScopeBrightnessControl()",
         "function setNodeGraphModuleScopeLineThickness(value)",
         "function setNodeGraphModuleScopeDiscontinuitySkipSamples(value)",
-        "function setNodeGraphModuleScopeDotCoreEnabled(dotName, enabled)",
-        "function toggleNodeGraphModuleScopeDotCore(dotName)",
-        "function handleNodeGraphModuleScopeDotCoreToggle(event)",
+        "function setNodeGraphModuleScopeDotCoreEnabled(enabled)",
+        "function toggleNodeGraphModuleScopeDotCore()",
+        "function handleNodeGraphModuleScopeDotCoreToggle()",
         "function setNodeGraphModuleScopeDotCore1Size(value)",
         "function setNodeGraphModuleScopeDotCore1Brightness(value)",
         "function setNodeGraphModuleScopeDotCore1Color(value)",
-        "function setNodeGraphModuleScopeDotCore2Size(value)",
-        "function setNodeGraphModuleScopeDotCore2Brightness(value)",
-        "function setNodeGraphModuleScopeDotCore2Color(value)",
         "function handleNodeGraphModuleScopeLineThicknessInput(event)",
         "function handleNodeGraphModuleScopeDiscontinuitySkipSamplesInput(event)",
         "function toggleNodeGraphGridVisibility()",
@@ -11078,19 +11004,12 @@ def require_node_graph_mvp_contract() -> None:
         "setNodeGraphModuleScopeDotCore1Brightness(event.currentTarget.value)",
         'getElementById("nodeMasterScopeDotCore1Color")',
         "setNodeGraphModuleScopeDotCore1Color(event.currentTarget.value)",
-        'getElementById("nodeMasterScopeDotCore2Size")',
-        "setNodeGraphModuleScopeDotCore2Size(event.currentTarget.value)",
-        'getElementById("nodeMasterScopeDotCore2Brightness")',
-        "setNodeGraphModuleScopeDotCore2Brightness(event.currentTarget.value)",
-        'getElementById("nodeMasterScopeDotCore2Color")',
-        "setNodeGraphModuleScopeDotCore2Color(event.currentTarget.value)",
         "querySelectorAll(\"input[type='number'][data-global-scope-input]\")",
         'getElementById("nodeMasterScopeLineThickness")',
         'addEventListener("input", handleNodeGraphModuleScopeLineThicknessInput)',
         'getElementById("nodeMasterScopeDiscontinuitySkipSamples")',
         'addEventListener("input", handleNodeGraphModuleScopeDiscontinuitySkipSamplesInput)',
         'getElementById("nodeMasterScopeDotCore1Enabled")',
-        'getElementById("nodeMasterScopeDotCore2Enabled")',
         'addEventListener("click", handleNodeGraphModuleScopeDotCoreToggle)',
         "[data-context-module]",
         "const nodeGraphTooltipSourceUrl",
@@ -11229,10 +11148,6 @@ def require_node_graph_mvp_contract() -> None:
         "moduleScopeDotCore1Size",
         "moduleScopeDotCore1Brightness",
         "moduleScopeDotCore1Color",
-        "moduleScopeDotCore2Enabled",
-        "moduleScopeDotCore2Size",
-        "moduleScopeDotCore2Brightness",
-        "moduleScopeDotCore2Color",
         "moduleScopeBackgroundColor",
         "sliderAmountVisible",
         "sliderPositionVisible",
@@ -11243,10 +11158,8 @@ def require_node_graph_mvp_contract() -> None:
         "nodeMasterScopeLineThickness",
         "nodeMasterScopeDiscontinuitySkipSamples",
         "nodeMasterScopeDotCore1Enabled",
-        "nodeMasterScopeDotCore2Enabled",
         "nodeMasterScopeFps",
         "nodeMasterScopeDotCore1Size",
-        "nodeMasterScopeDotCore2Brightness",
         "nodeMasterScopeBackgroundColor",
         "function toggleNodeGlobalScopeMenu()",
         "function openNodeGlobalScopeMenu()",
@@ -11539,10 +11452,6 @@ def require_node_graph_mvp_contract() -> None:
         "dot1.size       = 1.0 * dot1.global.size",
         "dot1.blur       = 1.0 * dot1.global.blur",
         "dot1.brightness = 1.0 * dot1.global.brightness",
-        "dot2.color      = dot2.global.color",
-        "dot2.size       = 1.0 * dot2.global.size",
-        "dot2.blur       = 1.0 * dot2.global.blur",
-        "dot2.brightness = 1.0 * dot2.global.brightness",
         'const nodeGraphScopeShaderModes = Object.freeze(["1d_full", "1d_scan", "x_y", "one_value"])',
         'const nodeGraphScopeShaderBlendModes = Object.freeze(["laser", "led", "light", "paint", "solid", "heatmap"])',
         "function nodeGraphScopeShaderDefaultSourceForType(type)",
@@ -11843,13 +11752,10 @@ def require_node_graph_mvp_contract() -> None:
         "function nodeGraphNormalizeScopeTraceColor(value)",
         "return nodeGraphModuleScopeDefaultDotCores.traceColor",
         "function nodeGraphScopeHexColorToRgb(color)",
-        "function nodeGraphModuleScopeDefaultDotCore(dotName)",
+        "function nodeGraphModuleScopeDefaultDotCore()",
         "function nodeGraphModuleScopeShaderAssignmentValue(source, dotName, key)",
-        "const safeDotName = dotName === \"dot2\" ? \"dot2\" : \"dot1\"",
         "function nodeGraphModuleScopeShaderColor(source, dotName, fallback)",
-        "function nodeGraphModuleScopeShaderGlobalColor(dotName)",
-        "^${dotName}\\\\.(?:global|globals)\\\\.color$",
-        "dot[12]\\\\.(?:global|globals)\\\\.(?:size|brightness|blur|color)",
+        "function nodeGraphModuleScopeShaderGlobalColor()",
         'blinkLightShape: "circle"',
         "blinkLightShape: [\"circle\", \"square\", \"diamond\"].includes(source.blinkLightShape)",
         "brightness: 1",
@@ -12151,15 +12057,10 @@ def require_node_graph_mvp_contract() -> None:
         "nodeGraphModuleScopeBufferValue(buffer, position, view)",
         "function nodeGraphModuleScopeTraceColors(slot)",
         "nodeGraphModuleScopeShaderGlobalColor(\"dot1\")",
-        "nodeGraphModuleScopeShaderGlobalColor(\"dot2\")",
-        "const halo = nodeGraphModuleScopeMixColor(haloBase, [0, 0, 0], 0.15)",
         "function nodeGraphModuleScopeDotStyle(slot, buffer)",
         "nodeGraphMvp?.moduleScopeDotCore1Enabled === false",
-        "nodeGraphMvp?.moduleScopeDotCore2Enabled === false",
         "coreSize: normalizeNodeGraphModuleScopeDotCoreSize(coreSize, nodeGraphModuleScopeDefaultDotCores.dot1.size)",
         "coreBrightness: clampNodeSliderValue(coreBrightness, 0, 40)",
-        "haloSize: normalizeNodeGraphModuleScopeDotCoreSize(haloSize, nodeGraphModuleScopeDefaultDotCores.dot2.size)",
-        "haloBrightness: clampNodeSliderValue(haloBrightness, 0, 40)",
         "function nodeGraphModuleScopeZoomScale()",
         "function nodeGraphModuleScopeUnzoomedLength(value, zoomScale = nodeGraphModuleScopeZoomScale())",
         "function nodeGraphModuleScopeRenderedSampleWidth(rect, zoomScale = nodeGraphModuleScopeZoomScale())",
@@ -12170,30 +12071,18 @@ def require_node_graph_mvp_contract() -> None:
         "function nodeGraphModuleScopeDotBlurMask(distanceSquared, radius, blurValue = 0)",
         "function normalizeNodeGraphModuleScopeDotBlur(value, fallback = 0)",
         "const gaussianSharpness = 2.2 + (1 - blur) * 10",
-        "function nodeGraphModuleScopeGeneratedDotTexture(renderer)",
         "normalizeNodeGraphModuleScopeDotCoreSize(options.core1Size, nodeGraphModuleScopeDefaultDotCores.dot1.size)",
-        "normalizeNodeGraphModuleScopeDotCoreBrightness(options.core2Brightness, nodeGraphModuleScopeDefaultDotCores.dot2.brightness)",
         "options.lineThickness ?? nodeGraphModuleScopeDefaultSettings.lineThickness",
         "const finalCore1Size = core1Size * lineThickness",
-        "const finalCore2Size = core2Size * lineThickness",
         "const core1Blur = normalizeNodeGraphModuleScopeDotBlur(options.core1Blur, 0)",
-        "const core2Blur = normalizeNodeGraphModuleScopeDotBlur(options.core2Blur, 0)",
-        "const key = `generated:${core1Enabled}:${core1Size.toFixed(3)}:${core1Brightness.toFixed(3)}:${core1Color}:${core1Blur.toFixed(3)}:${core2Enabled}:${core2Size.toFixed(3)}:${core2Brightness.toFixed(3)}:${core2Color}:${core2Blur.toFixed(3)}:${lineThickness.toFixed(3)}`",
-        "const dotDiameterPx = Math.max(1, core1Size, core2Size)",
         "const core1Radius = clampNodeSliderValue(finalCore1Size * 0.5, 0.005, 20)",
         "const core1Mask = nodeGraphModuleScopeDotBlurMask(distanceSquared, core1Radius, core1Blur)",
-        "const core2Mask = nodeGraphModuleScopeDotBlurMask(distanceSquared, core2Radius, core2Blur)",
         "const dx = ((x - center) / center) * dotDiameterPx * 0.5",
         "const core1Falloff = 2.6 / Math.max(0.0001, core1Radius * core1Radius)",
-        "nodeGraphMvp?.moduleScopeDotCore1Color ?? nodeGraphModuleScopeDefaultDotCores.dot1.color",
-        "nodeGraphMvp?.moduleScopeDotCore2Color ?? nodeGraphModuleScopeDefaultDotCores.dot2.color",
-        "core1Enabled ? \"core1-on\" : \"core1-off\"",
-        "core2Enabled ? \"core2-on\" : \"core2-off\"",
         "function nodeGraphModuleScopeDotSizeScale()",
-        "return clampNodeSliderValue(Math.max(core1Size, core2Size) * lineThickness, 0.01, 40)",
+        "return clampNodeSliderValue(core1Size * lineThickness, 0.01, 40)",
         "function nodeGraphModuleScopeTraceDotSizeScale(dotSize, fallback = 1)",
         "return clampNodeSliderValue(size * lineThickness, 0.01, 40)",
-        "gl.texImage2D(\n    gl.TEXTURE_2D,\n    0,\n    gl.RGBA,\n    64,\n    64",
         "function nodeGraphModuleScopePhosphorFrameReady(slot)",
         "const tick = nodeGraphModuleScopeAdvanceFixedFrameClock(state, now, fps)",
         "lastUpdate: tick.lastUpdate",
@@ -12325,8 +12214,6 @@ def require_node_graph_mvp_contract() -> None:
         "context.lineTo(x2, y2)",
         "context.stroke()",
         "const colors = heatmapMode ? nodeGraphModuleScopeHeatmapTraceColors() : nodeGraphModuleScopeDotStyle(slot, null)",
-        "if (haloBrightness > 0)",
-        "colors.haloColor ?? colors.halo",
         "if (coreBrightness > 0)",
         "colors.coreColor ?? colors.core",
         "const firstVisibleSlot = visibleItems[0]?.slot",
@@ -12374,9 +12261,6 @@ def require_node_graph_mvp_contract() -> None:
         "return document.getElementById(\"nodeModuleScopeLightCanvas\")",
         "lightDisplayStates: new Map()",
         "function nodeGraphEffectivePatchNodeUi(ui = {})",
-        "function nodeGraphModuleScopeTraceImageTexture(renderer)",
-        "nodeGraphTraceImageDataUrl()",
-        "return nodeGraphModuleScopeGeneratedDotTexture(renderer)",
         "function drawNodeGraphModuleScopeBufferWebGl(renderer, rect, buffer, pixelRatio, slot, options = {})",
         "let pointCount = 0",
         "pointCount += xyPoints.length / 2",
@@ -12403,19 +12287,13 @@ def require_node_graph_mvp_contract() -> None:
         "const core1Size = lightStyle.centerSize",
         "const core1Brightness = lightStyle.centerBrightness",
         "const core1Blur = lightStyle.centerBlur",
-        "const core2Size = lightStyle.outerSize",
-        "const core2Brightness = lightStyle.outerBrightness",
-        "const core2Blur = lightStyle.outerBlur",
         "function nodeGraphModuleScopeShaderSizeRatio(source, dotName, fallback)",
         "function nodeGraphModuleScopeShaderExpressionValue(expression, dotName, key, fallback)",
         "function nodeGraphModuleScopeShaderGlobalValue(dotName, key, fallback)",
-        "dot2.global.size",
         "dot1.global.blur",
-        "dot2.global.brightness",
         "const availableSize = Math.max(1, Math.min(rect.width, rect.height))",
-        "const outerSizeRatio = clampNodeSliderValue(core2Size, 0, 1)",
         "const centerSizeRatio = clampNodeSliderValue(core1Size, 0, 1)",
-        "const size = Math.max(1, availableSize * outerSizeRatio)",
+        "const size = Math.max(1, availableSize * centerSizeRatio)",
         "nodeGraphModuleScopeTraceBrightness(slot, settings)",
         "nodeGraphModuleScopeState.lightDisplayStates.get(nodeId)",
         "nodeGraphModuleScopeState.lightDisplayStates.delete(nodeId)",
@@ -12428,14 +12306,11 @@ def require_node_graph_mvp_contract() -> None:
         "nodeGraphModuleScopeState.lightSpriteTextures.set(key, sprite)",
         "function nodeGraphModuleScopeEmissiveShaderRgb(rgb, brightness)",
         "const targetMax = clampNodeSliderValue(72 + Math.max(0, Number(brightness) || 0) * 144, 72, 255)",
-        "const visibleOuterRgb = lightStyle.usesShader",
         "context.globalCompositeOperation = lightStyle.usesShader ? \"source-over\" : \"lighter\"",
         "context.globalAlpha = alpha",
         "context.drawImage(sprite.canvas, centerX - sprite.size * 0.5, centerY - sprite.size * 0.5)",
         "if (shape === \"square\")",
         "else if (shape === \"diamond\")",
-        "context.drawImage(sprite.canvas, centerX - sprite.size * 0.5, centerY - sprite.size * 0.5)",
-        "centerSizeRatio / outerSizeRatio",
         "function drawNodeGraphModuleScopeLightDisplays(items, pixelRatio)",
         "drawNodeGraphModuleScopeLightDisplay(context, item.scopeRect, item.buffer, pixelRatio, item.slot)",
         "if (buffer?.nodeGraphScopeLightDisplay)",
@@ -12469,15 +12344,10 @@ def require_node_graph_mvp_contract() -> None:
         "const zoomScale = nodeGraphModuleScopeZoomScale()",
         "const brightness = nodeGraphModuleScopeTraceBrightness(slot, scopeSettings)",
         "const lineThickness = nodeGraphModuleScopeTraceLineThickness(slot, scopeSettings)",
-        "const haloBrightness = heatmapMode",
         "const coreBrightness = heatmapMode",
-        "if (haloBrightness > 0)",
-        "dotSizeScale: heatmapMode\n          ? undefined\n          : nodeGraphModuleScopeTraceDotSizeScale(colors.haloSize, nodeGraphModuleScopeDefaultDotCores.dot2.size)",
-        "intensity: (heatmapMode ? 0.05 : 0.034) * brightness * haloBrightness",
         "if (coreBrightness > 0)",
         "dotSizeScale: heatmapMode\n          ? undefined\n          : nodeGraphModuleScopeTraceDotSizeScale(colors.coreSize, nodeGraphModuleScopeDefaultDotCores.dot1.size)",
         "intensity: (heatmapMode ? 0.34 : 1.0) * brightness * coreBrightness",
-        "thicknessPx: 3.25 * zoomScale",
         "thicknessPx: 1.25 * zoomScale",
         "const traceThicknessPx = Math.max(1, Number(options.thicknessPx) || 1)",
         "const requestedDotSizeScale = Number(options.dotSizeScale)",
@@ -13028,15 +12898,12 @@ def require_node_graph_mvp_contract() -> None:
     dot_draw_source = node_graph_source[dot_draw_start:dot_draw_end]
     require(
         "settings.bipolarBrightness ? buffer.nodeGraphScopeBipolarLightTarget : buffer.nodeGraphScopeLightTarget" in dot_draw_source
-        and dot_draw_source.count("drawNodeGraphOscilloscopeBeam(") >= 2
+        and dot_draw_source.count("drawNodeGraphOscilloscopeBeam(") >= 1
         and "dotHalfLength" in dot_draw_source
         and "clampNodeSliderValue(settings.dot1Size, 0, 1)" in dot_draw_source
-        and "clampNodeSliderValue(settings.dot2Size, 0, 1)" in dot_draw_source
         and "blur: settings.lineThickness" in dot_draw_source
-        and "blur: settings.dot2LineThickness" in dot_draw_source
         and "nodeGraphZeroDBurnSettingsForNode(nodeGraphModuleScopeNodeForSlot(item.slot))" in dot_draw_source
         and "nodeGraphTraceDisplaySettingsForNode" not in dot_draw_source
-        and "outerThickness" in dot_draw_source
         and "innerThickness" in dot_draw_source,
         "0D Burn should draw its own frame-brightness dot mark with normalized size and thick controls",
     )
@@ -13078,8 +12945,7 @@ def require_node_graph_mvp_contract() -> None:
         and "capThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.capSize, 0, 1))" in value_draw_source
         and "drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, x1, y - capLength, x1, y + capLength, options)" in value_draw_source
         and "drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, x2, y - capLength, x2, y + capLength, options)" in value_draw_source
-        and "settings.dot1Enabled" in value_draw_source
-        and "settings.dot2Enabled" in value_draw_source,
+        and "settings.dot1Enabled" in value_draw_source,
         "0D Value should draw the latest line and burn every captured sample into its retained value trail",
     )
     require("function drawNodeGraphLineBurnOscilloscopeItem" in node_graph_source, "LineBurn oscilloscope should have a renderer")
@@ -13219,20 +13085,17 @@ def require_node_graph_mvp_contract() -> None:
         and "function nodeGraphScope2dSettingsForNode(node)" in node_graph_source
         and "scope2d: Object.freeze({" in node_graph_source
         and '"burn",\n      "decay",' in node_graph_source
-        and 'colors: Object.freeze(["dot1Color", "dot2Color"])' in node_graph_source,
+        and 'colors: Object.freeze(["dot1Color"])' in node_graph_source,
         "2D Burn should have local settings defaults, normalization, and active controls",
     )
     scope2d_active_controls_start = node_graph_source.index("scope2d: Object.freeze({")
-    scope2d_active_controls_end = node_graph_source.index("colors: Object.freeze([\"dot1Color\", \"dot2Color\"])", scope2d_active_controls_start)
+    scope2d_active_controls_end = node_graph_source.index("colors: Object.freeze([\"dot1Color\"])", scope2d_active_controls_start)
     scope2d_active_controls_source = node_graph_source[scope2d_active_controls_start:scope2d_active_controls_end]
     require(
         '"dot1Size"' in scope2d_active_controls_source
         and '"dot1Brightness"' in scope2d_active_controls_source
-        and '"dot2Size"' in scope2d_active_controls_source
-        and '"dot2Brightness"' in scope2d_active_controls_source
-        and '"lineThickness"' not in scope2d_active_controls_source
-        and '"dot2LineThickness"' in scope2d_active_controls_source,
-        "2D Burn settings should expose Dot 1 and Dot 2 controls without Dot 1 Blur controls",
+        and '"lineThickness"' not in scope2d_active_controls_source,
+        "2D Burn settings should expose Dot 1 controls without Dot 1 Blur controls",
     )
     scope2d_stroke_space_start = node_graph_source.index("function nodeGraphScope2dStrokeSpace(canvas)")
     scope2d_stroke_space_end = node_graph_source.index("function drawNodeGraphOneDimensionalBurnTrail", scope2d_stroke_space_start)
@@ -13246,11 +13109,11 @@ def require_node_graph_mvp_contract() -> None:
         "const nodeGraphTraceDisplaySectionControls = Object.freeze({" in node_graph_source
         and "function nodeGraphTraceDisplaySectionHasActiveControls(section" in node_graph_source
         and "function setNodeGraphTraceDisplaySectionVisible(popover, section, visible)" in node_graph_source
-        and 'setNodeGraphTraceDisplaySectionVisible(popover, "dot2", nodeGraphTraceDisplaySectionHasActiveControls("dot2", formType));' in node_graph_source
-        and 'toggles: Object.freeze(["dot1Enabled", "dot2Enabled"])' in node_graph_source
+        and 'setNodeGraphTraceDisplaySectionVisible(popover, "dot1", nodeGraphTraceDisplaySectionHasActiveControls("dot1", formType));' in node_graph_source
+        and 'toggles: Object.freeze(["dot1Enabled"])' in node_graph_source
         and "for (const key of activeToggles)" in node_graph_source
         and "next[key] = input.checked;" in node_graph_source,
-        "Display Settings should show and persist only active typed controls, including Dot 2 toggles",
+        "Display Settings should show and persist only active typed controls",
     )
     require(
         'data-trace-display-choice-row="lineBurnMode"' not in node_graph_source
@@ -13310,7 +13173,7 @@ def require_node_graph_mvp_contract() -> None:
         and "return null;" in scope2d_buffer_source
         and "function nodeGraphScope2dFiniteSample(value)" in scope2d_helper_source
         and "return Number.isFinite(sample) ? sample : null;" in scope2d_helper_source
-        and "function nodeGraphScope2dLayerRadiusPx(settings, dotSpace, dotName)" in scope2d_helper_source
+        and "function nodeGraphScope2dLayerRadiusPx(settings, dotSpace)" in scope2d_helper_source
         and "function nodeGraphScope2dContinuitySpacingPx(settings, dotSpace)" in scope2d_helper_source
         and "return Math.max(0.5, radius * 0.18);" in scope2d_helper_source
         and "function nodeGraphScope2dInterpolationSpacingPx(settings = {}, dotSpace = 1)" in scope2d_helper_source
@@ -13381,7 +13244,6 @@ def require_node_graph_mvp_contract() -> None:
         and "nodeGraphScope2dSettingsForNode" in scope2d_source
         and "drawNodeGraphScope2dRetainedBurn(item, pixelRatio, square, buffer, settings)" in scope2d_source
         and "settings?.dot1Enabled !== false" in scope2d_burn_source
-        and "settings?.dot2Enabled !== false" in scope2d_burn_source
         and "settings?.burn" in node_graph_source
         and "settings?.decay" in node_graph_source
         and "function drawNodeGraphScope2dDotPass" not in node_graph_source
@@ -13516,11 +13378,10 @@ def require_node_graph_mvp_contract() -> None:
     )
     require(
         "const native = runtime?.nativeSabrinaReverbReady ? runtime?.nativeSabrinaReverb : null" in live_frame_source
-        and "return dry;" in live_frame_source
-        and '"Left Mix": dryLeft' in live_frame_source
-        and '"Mono Mix": dryMono' in live_frame_source
-        and '"Right Mix": dryRight' in live_frame_source,
-        "browser fallback should dry-through Sabrina mix outputs when the native DSP core is unavailable",
+        and "function nodeGraphSabrinaReverbJsSample(" in live_frame_source
+        and "createNodeGraphSabrinaReverbJsState(" in live_frame_source
+        and "return fallback();" in live_frame_source,
+        "browser fallback should run a genuine JS reverb port (not a dry passthrough) when the native DSP core is unavailable",
     )
     require(
         "sabrinaReverbSample(state, leftInput, rightInput, params" in worklet_source
@@ -13529,8 +13390,10 @@ def require_node_graph_mvp_contract() -> None:
         "AudioWorklet should evaluate Sabrina Reverb through the raw stateful DSP port",
     )
     require(
-        "return { \"Left Dry\": dryLeft, \"Mono Dry\": dryMono, \"Right Dry\": dryRight, \"Left Mix\": dryLeft, \"Mono Mix\": dryMono, \"Right Mix\": dryRight };" in worklet_source,
-        "AudioWorklet should dry-through Sabrina mix outputs when the native DSP core is unavailable",
+        "sabrinaReverbJsSample(state, leftInput, rightInput, params, rateHz)" in worklet_source
+        and "createSabrinaReverbJsState(" in worklet_source
+        and "this.sabrinaReverbJsSample(" in worklet_source,
+        "AudioWorklet should run a genuine JS reverb port (not a dry passthrough) when the native DSP core is unavailable",
     )
     require('id="nodeSceneTimingControls"' in index_source, "Command Center should host timing controls")
     require("function createNodeGraphCommandCenterTimingWidgets" in header_rendering_source, "Command Center timing widgets should reuse header timing inputs")
@@ -13710,22 +13573,6 @@ def require_node_graph_mvp_contract() -> None:
     )
 
     for snippet in [
-        "droppedChunks: 0",
-        "expectedSequence: 0",
-        "heldGain: 1",
-        "heldSamples: 0",
-        "lastSample: 0",
-        "resetCount: 0",
-        "queue.heldSamples < 2048",
-        "queue.heldSamples > 128",
-        "queue.heldGain = Math.max(0, (Number(queue.heldGain) || 1) * 0.9975)",
-        "return queue.lastSample * queue.heldGain",
-        "queue.heldGain = 1",
-        "queue.lastSample = sample",
-        "queue.heldSamples = 0",
-        "queue.droppedChunks += sequence - queue.expectedSequence",
-        "sequence > queue.expectedSequence",
-        "expectedSequence: queue.expectedSequence",
         'node?.type === "rotate3dTo2d"',
         'this.readEffectiveParameter(node, "rotateX"',
         "x * cosZ - y * sinZ",
@@ -13928,7 +13775,6 @@ def require_node_graph_mvp_contract() -> None:
         and "scope2d: Object.freeze({" in trace_value_normalize_source
         and "scope2dTrace: Object.freeze({" in trace_value_normalize_source
         and "dot1Brightness: nodeGraphTraceDisplayClampBrightness," in trace_value_normalize_source
-        and "dot2Brightness: nodeGraphTraceDisplayClampBrightness," in trace_value_normalize_source
         and "function normalizeNodeGraphTraceDisplaySettingValueForKey(key, value)" in trace_value_normalize_source
         and "nodeGraphTraceDisplayFormTypeValueClampOverrides[formType]?.[key] ||" in trace_value_normalize_source,
         "Trace settings clamp rules should be isolated per display type, not a shared cascading if-chain",
@@ -14036,15 +13882,12 @@ def require_node_graph_mvp_contract() -> None:
         )
     require(
         'data-trace-display-field="dot1Size"' in node_graph_source
-        and 'data-trace-display-field="dot2Size"' in node_graph_source
         and 'data-trace-display-field="lineThickness"' in node_graph_source
-        and 'data-trace-display-field="dot2LineThickness"' in node_graph_source
         and 'data-trace-display-field="dot1Blur"' not in node_graph_source
         and 'data-trace-display-field="dot2Blur"' not in node_graph_source
         and 'data-trace-display-field="dot1Brightness"' in node_graph_source
         and 'data-trace-display-toggle="bipolarBrightness"' in node_graph_source
         and 'data-trace-display-toggle="dot1Enabled"' in node_graph_source
-        and 'data-trace-display-toggle="dot2Enabled"' in node_graph_source
         and 'data-trace-display-color="dot1Color"' in node_graph_source
         and "const nodeGraphZeroDBurnSettingsDefaults = Object.freeze" in node_graph_source
         and "bipolarBrightness: false" in node_graph_source
@@ -14053,28 +13896,22 @@ def require_node_graph_mvp_contract() -> None:
         and "function nodeGraphZeroDBurnSettingsForNode(node)" in node_graph_source
         and "node.zeroDBurnSettings = normalizeNodeGraphZeroDBurnSettings" in node_graph_source
         and "lineThickness: normalizeNodeGraphTraceDisplayNumber(" in node_graph_source
-        and "dot2LineThickness: normalizeNodeGraphTraceDisplayNumber(" in node_graph_source
         and "dot1Enabled: source.dot1Enabled !== false" in node_graph_source
-        and "dot2Enabled: source.dot2Enabled !== false" in node_graph_source
         and "dot1Size: normalizeNodeGraphTraceDisplayNumber(" in node_graph_source
-        and "dot2Size: normalizeNodeGraphTraceDisplayNumber(" in node_graph_source
         and "gl.uniform1f(renderer.beamBlurLocation, clampNodeSliderValue(Number(options.blur) || 0, 0, 1))" in node_graph_source
-        and "const outerThickness = Math.max(0, dotSpace * clampNodeSliderValue(settings.dot2Size, 0, 1))" in node_graph_source
         and "const innerThickness = Math.max(0, dotSpace * clampNodeSliderValue(settings.dot1Size, 0, 1))" in node_graph_source
-        and "settings.dot2Enabled !== false && settings.dot2Brightness > 0 && outerThickness > 0" in node_graph_source
         and "settings.dot1Enabled !== false && settings.dot1Brightness > 0 && innerThickness > 0" in node_graph_source
         and "const nodeGraphTraceDisplaySharedValueClamps = Object.freeze({" in node_graph_source
         and "const nodeGraphTraceDisplayFormTypeValueClampOverrides = Object.freeze({" in node_graph_source
         and "function setNodeGraphTraceDisplaySettingsFormType(node = null)" in node_graph_source
         and "nodeGraphTraceDisplayActiveControlsByType" in node_graph_source
         and "dot: Object.freeze({" in node_graph_source
-        and '"bipolarBrightness", "dot1Enabled", "dot2Enabled"' in node_graph_source
+        and '"bipolarBrightness", "dot1Enabled"' in node_graph_source
         and "const activeToggles = nodeGraphTraceDisplayActiveControlSet(\"toggles\", formType)" in node_graph_source
         and "normalizeNodeGraphTraceDisplaySettingValueForKey(key, value)" in node_graph_source
         and "function nodeGraphTraceDisplaySizeControlField(key)" in node_graph_source
         and "function nodeGraphTraceDisplaySensitiveControlField(key)" in node_graph_source
-        and "[\"dot1Size\", \"dot2Size\", \"capSize\"].includes(key)" in node_graph_source
-        and "[\"dot1Brightness\", \"dot2Brightness\"].includes(key)" in node_graph_source
+        and "[\"dot1Size\", \"capSize\"].includes(key)" in node_graph_source
         and "const nodeGraphTraceDisplaySensitiveControlExponent = 3;" in node_graph_source
         and "function nodeGraphTraceDisplaySizeToControlValue(value, max = 1)" in node_graph_source
         and "1 / nodeGraphTraceDisplaySensitiveControlExponent" in node_graph_source
@@ -14086,16 +13923,14 @@ def require_node_graph_mvp_contract() -> None:
         and "for (const key of activeColors)" in node_graph_source
         and "0D Burn brightness mode. Off: only 0..1 lights up. On: -1 and +1 are equally bright." in tooltip_source
         and "zeroDBurnSettings: normalizeNodeGraphZeroDBurnSettings(node.zeroDBurnSettings)" in node_graph_source,
-        "0D Burn settings should expose real normalized dot sizes, bipolar brightness mode, and both dot colors",
+        "0D Burn settings should expose real normalized dot sizes, bipolar brightness mode, and dot color",
     )
     require(
         '["lineThickness", "Dot 1 blur"]' in node_graph_source
-        and '["dot2LineThickness", "Dot 2 blur"]' in node_graph_source
         and "<span>Blur</span>" in node_graph_source
         and "grid-template-columns: 30px minmax(0, 1fr);" in style_source
         and "font-size: 20px;" in style_source
-        and "Blur of the 1D Trace Dot 1 beam." in tooltip_source
-        and "Blur of the 1D Trace Dot 2 beam." in tooltip_source,
+        and "Blur of the 1D Trace Dot 1 beam." in tooltip_source,
         "Oscilloscope settings should present Thick controls as Blur",
     )
     require(
@@ -14241,7 +14076,6 @@ def require_node_graph_mvp_contract() -> None:
         "function nodeGraphModuleScopeShaderBlurRatio(source, dotName, fallback = 0)",
         "function nodeGraphModuleScopeLightShaderStyle(slot, buffer)",
         "centerBlur: nodeGraphModuleScopeShaderBlurRatio(source, \"dot1\", 0)",
-        "outerBlur: nodeGraphModuleScopeShaderBlurRatio(source, \"dot2\", 0)",
         "nodeGraphModuleScopeDefaultShaderSourceForNode(node)",
         "usesShader: Boolean(source)",
         "nodeGraphScopeLightInstant: true",
@@ -14309,14 +14143,13 @@ def require_node_graph_mvp_contract() -> None:
     )
     require(
         "const lightStyle = nodeGraphModuleScopeLightShaderStyle(slot, buffer)" in light_display_source
-        and "const outerColor = lightStyle.outerColor" in light_display_source
-        and "const size = Math.max(1, availableSize * outerSizeRatio)" in light_display_source
-        and ": lightStyle.usesShader ? 1 : 0.38" in light_display_source
-        and "nodeGraphModuleScopeEmissiveShaderRgb(outerRgb, core2Brightness)" in light_display_source
+        and "const centerColor = lightStyle.centerColor" in light_display_source
+        and "const size = Math.max(1, availableSize * centerSizeRatio)" in light_display_source
+        and ": lightStyle.usesShader ? 1 : 0.5" in light_display_source
+        and "nodeGraphModuleScopeEmissiveShaderRgb(centerRgb, core1Brightness)" in light_display_source
         and "context.globalCompositeOperation = lightStyle.usesShader ? \"source-over\" : \"lighter\"" in light_display_source
         and "const frameBrightnessMode = buffer.nodeGraphScopeFrameBrightness === true" in light_display_source
         and "const sharedFrameAlphaFactor = frameBrightnessMode ? 1 : null" in light_display_source
-        and "const outerAlphaFactor = sharedFrameAlphaFactor ?? clampNodeSliderValue(core2Brightness * outerAlphaScale, 0, 1)" in light_display_source
         and "const centerAlphaFactor = sharedFrameAlphaFactor ?? clampNodeSliderValue(core1Brightness * centerAlphaScale, 0, 1)" in light_display_source
         and "const sprite = nodeGraphModuleScopeLightSpriteTexture({" in light_display_source
         and "context.globalAlpha = alpha" in light_display_source
@@ -14330,8 +14163,6 @@ def require_node_graph_mvp_contract() -> None:
     )
     require(
         "const centerColor = lightStyle.centerColor" in light_display_source
-        and "const centerRatio = Math.max(" in light_display_source
-        and ": lightStyle.usesShader ? 1 : 0.5" in light_display_source
         and "nodeGraphScopeLightCenterAlphaScale" in light_display_source,
         "LED and clock light display should be able to draw a separate bright center dot",
     )
@@ -16515,8 +16346,7 @@ def require_node_graph_mvp_contract() -> None:
         "const phaseOffset = (Number(partial.phase) || 0) + phaseCurve * harmonicPhaseAdd",
         "Math.sin((phase * harmonic * phaseMultiplier) + phaseOffset * Math.PI * 2)",
         'node?.type === "additiveOsc" || node?.type === "gpuAdditiveOsc"',
-        "const additiveSample = queuedAdditiveSample !== null",
-        ": this.additiveOscillatorSample(",
+        "const additiveSample = this.additiveOscillatorSample(",
         'dampingFilterFrequency: this.readEffectiveParameter(node, "dampingFilterFrequency", 20000, frame, frames, frameValues)',
         'dampingGraphValueAt: (x) => graphInputValue(nodeId, "Damping Graph", x, 1)',
         'harmonicPhaseAdd: this.readEffectiveParameter(node, "harmonicPhaseAdd", 0, frame, frames, frameValues)',
@@ -17159,6 +16989,48 @@ def require_native_module_contract(base_url: str) -> None:
             "soemdsp_vactrol_envelope_destroy",
             "soemdsp_vactrol_envelope_sample",
             "soemdsp_vactrol_envelope_metadata_json",
+        ],
+        "slew_limiter": ["soemdsp_slew_limiter_create", "soemdsp_slew_limiter_destroy", "soemdsp_slew_limiter_sample"],
+        "sample_hold": ["soemdsp_sample_hold_create", "soemdsp_sample_hold_destroy", "soemdsp_sample_hold_sample"],
+        "exp_adsr": ["soemdsp_exp_adsr_create", "soemdsp_exp_adsr_destroy", "soemdsp_exp_adsr_sample"],
+        "linear_envelope": ["soemdsp_linear_envelope_create", "soemdsp_linear_envelope_destroy", "soemdsp_linear_envelope_sample"],
+        "pluck_envelope": ["soemdsp_pluck_envelope_create", "soemdsp_pluck_envelope_destroy", "soemdsp_pluck_envelope_sample"],
+        "flower_child_envelope_follower": [
+            "soemdsp_flower_child_envelope_follower_create",
+            "soemdsp_flower_child_envelope_follower_destroy",
+            "soemdsp_flower_child_envelope_follower_sample",
+        ],
+        "lorenz_attractor": [
+            "soemdsp_lorenz_attractor_create",
+            "soemdsp_lorenz_attractor_destroy",
+            "soemdsp_lorenz_attractor_sample",
+            "soemdsp_lorenz_attractor_x",
+            "soemdsp_lorenz_attractor_y",
+            "soemdsp_lorenz_attractor_z",
+        ],
+        "cookbook_filter": ["soemdsp_cookbook_filter_create", "soemdsp_cookbook_filter_destroy", "soemdsp_cookbook_filter_sample"],
+        "sine_wavetable": ["soemdsp_sine_wavetable_sin", "soemdsp_sine_wavetable_cos"],
+        "additive_osc": ["soemdsp_additive_osc_sample"],
+        "delay_effect": [
+            "soemdsp_delay_effect_create",
+            "soemdsp_delay_effect_destroy",
+            "soemdsp_delay_effect_sample",
+            "soemdsp_delay_effect_last_wet",
+        ],
+        "random_walk": ["soemdsp_random_walk_create", "soemdsp_random_walk_destroy", "soemdsp_random_walk_sample"],
+        "chord_memory": [
+            "soemdsp_chord_memory_create",
+            "soemdsp_chord_memory_destroy",
+            "soemdsp_chord_memory_sample",
+            "soemdsp_chord_memory_note",
+            "soemdsp_chord_memory_arp",
+        ],
+        "turing_machine": [
+            "soemdsp_turing_machine_create",
+            "soemdsp_turing_machine_destroy",
+            "soemdsp_turing_machine_sample",
+            "soemdsp_turing_machine_scale",
+            "soemdsp_turing_machine_gate",
         ],
     }
     for source_path in native_sources:

@@ -2,6 +2,28 @@
   "ok": true,
   "modules": [
     {
+      "name": "additive_osc",
+      "label": "Additive Osc",
+      "targetType": "additiveOsc",
+      "kind": "oscillator",
+      "source": "native_modules/additive_osc/additive_osc.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/additive_osc/additive_osc.cpp",
+      "wasm": "native_modules/additive_osc/additive_osc.wasm",
+      "wasmUrl": "native_modules/additive_osc/additive_osc.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "chord_memory",
+      "label": "Chord Memory",
+      "targetType": "chordMemory",
+      "kind": "sequencer",
+      "source": "native_modules/chord_memory/chord_memory.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/chord_memory/chord_memory.cpp",
+      "wasm": "native_modules/chord_memory/chord_memory.wasm",
+      "wasmUrl": "native_modules/chord_memory/chord_memory.wasm",
+      "wasmAvailable": true
+    },
+    {
       "name": "chua_attractor",
       "label": "Chua Attractor",
       "targetType": "chuaAttractor",
@@ -13,6 +35,28 @@
       "wasmAvailable": true
     },
     {
+      "name": "cookbook_filter",
+      "label": "Cookbook Filter",
+      "targetType": "cookbookFilter",
+      "kind": "filter",
+      "source": "native_modules/cookbook_filter/cookbook_filter.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/cookbook_filter/cookbook_filter.cpp",
+      "wasm": "native_modules/cookbook_filter/cookbook_filter.wasm",
+      "wasmUrl": "native_modules/cookbook_filter/cookbook_filter.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "delay_effect",
+      "label": "Delay Effect",
+      "targetType": "delayEffect",
+      "kind": "effect",
+      "source": "native_modules/delay_effect/delay_effect.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/delay_effect/delay_effect.cpp",
+      "wasm": "native_modules/delay_effect/delay_effect.wasm",
+      "wasmUrl": "native_modules/delay_effect/delay_effect.wasm",
+      "wasmAvailable": true
+    },
+    {
       "name": "ellipsoid",
       "label": "Ellipsoid",
       "targetType": "ellipsoid",
@@ -21,6 +65,28 @@
       "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/ellipsoid/ellipsoid.cpp",
       "wasm": "native_modules/ellipsoid/ellipsoid.wasm",
       "wasmUrl": "native_modules/ellipsoid/ellipsoid.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "exp_adsr",
+      "label": "Exp ADSR",
+      "targetType": "expAdsr",
+      "kind": "envelope",
+      "source": "native_modules/exp_adsr/exp_adsr.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/exp_adsr/exp_adsr.cpp",
+      "wasm": "native_modules/exp_adsr/exp_adsr.wasm",
+      "wasmUrl": "native_modules/exp_adsr/exp_adsr.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "flower_child_envelope_follower",
+      "label": "Flower Child Envelope Follower",
+      "targetType": "flowerChildEnvelopeFollower",
+      "kind": "envelope",
+      "source": "native_modules/flower_child_envelope_follower/flower_child_envelope_follower.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/flower_child_envelope_follower/flower_child_envelope_follower.cpp",
+      "wasm": "native_modules/flower_child_envelope_follower/flower_child_envelope_follower.wasm",
+      "wasmUrl": "native_modules/flower_child_envelope_follower/flower_child_envelope_follower.wasm",
       "wasmAvailable": true
     },
     {
@@ -156,6 +222,17 @@
       "wasmAvailable": true
     },
     {
+      "name": "linear_envelope",
+      "label": "Linear Envelope",
+      "targetType": "linearEnvelope",
+      "kind": "envelope",
+      "source": "native_modules/linear_envelope/linear_envelope.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/linear_envelope/linear_envelope.cpp",
+      "wasm": "native_modules/linear_envelope/linear_envelope.wasm",
+      "wasmUrl": "native_modules/linear_envelope/linear_envelope.wasm",
+      "wasmAvailable": true
+    },
+    {
       "name": "logistic_map",
       "label": "Logistic Map",
       "targetType": "logisticMap",
@@ -164,6 +241,17 @@
       "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/logistic_map/logistic_map.cpp",
       "wasm": "native_modules/logistic_map/logistic_map.wasm",
       "wasmUrl": "native_modules/logistic_map/logistic_map.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "lorenz_attractor",
+      "label": "Lorenz Attractor",
+      "targetType": "lorenzAttractor",
+      "kind": "chaos",
+      "source": "native_modules/lorenz_attractor/lorenz_attractor.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/lorenz_attractor/lorenz_attractor.cpp",
+      "wasm": "native_modules/lorenz_attractor/lorenz_attractor.wasm",
+      "wasmUrl": "native_modules/lorenz_attractor/lorenz_attractor.wasm",
       "wasmAvailable": true
     },
     {
@@ -211,6 +299,17 @@
       "wasmAvailable": true
     },
     {
+      "name": "pluck_envelope",
+      "label": "Pluck Envelope",
+      "targetType": "pluckEnvelope",
+      "kind": "envelope",
+      "source": "native_modules/pluck_envelope/pluck_envelope.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/pluck_envelope/pluck_envelope.cpp",
+      "wasm": "native_modules/pluck_envelope/pluck_envelope.wasm",
+      "wasmUrl": "native_modules/pluck_envelope/pluck_envelope.wasm",
+      "wasmAvailable": true
+    },
+    {
       "name": "polyblep",
       "label": "PolyBLEP",
       "targetType": "polyBlep",
@@ -219,6 +318,17 @@
       "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/polyblep/polyblep.cpp",
       "wasm": "native_modules/polyblep/polyblep.wasm",
       "wasmUrl": "native_modules/polyblep/polyblep.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "random_walk",
+      "label": "Random Walk",
+      "targetType": "randomWalk",
+      "kind": "generator",
+      "source": "native_modules/random_walk/random_walk.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/random_walk/random_walk.cpp",
+      "wasm": "native_modules/random_walk/random_walk.wasm",
+      "wasmUrl": "native_modules/random_walk/random_walk.wasm",
       "wasmAvailable": true
     },
     {
@@ -233,6 +343,17 @@
       "wasmAvailable": true
     },
     {
+      "name": "sample_hold",
+      "label": "Sample & Hold",
+      "targetType": "sampleHold",
+      "kind": "utility",
+      "source": "native_modules/sample_hold/sample_hold.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/sample_hold/sample_hold.cpp",
+      "wasm": "native_modules/sample_hold/sample_hold.wasm",
+      "wasmUrl": "native_modules/sample_hold/sample_hold.wasm",
+      "wasmAvailable": true
+    },
+    {
       "name": "shooting_star_explosion",
       "label": "Shooting Star Explosion",
       "targetType": "shootingStarExplosion",
@@ -241,6 +362,28 @@
       "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/shooting_star_explosion/shooting_star_explosion.cpp",
       "wasm": "native_modules/shooting_star_explosion/shooting_star_explosion.wasm",
       "wasmUrl": "native_modules/shooting_star_explosion/shooting_star_explosion.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "sine_wavetable",
+      "label": "SinCos",
+      "targetType": "sineWavetable",
+      "kind": "oscillator",
+      "source": "native_modules/sine_wavetable/sine_wavetable.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/sine_wavetable/sine_wavetable.cpp",
+      "wasm": "native_modules/sine_wavetable/sine_wavetable.wasm",
+      "wasmUrl": "native_modules/sine_wavetable/sine_wavetable.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "slew_limiter",
+      "label": "Slew Limiter",
+      "targetType": "slewLimiter",
+      "kind": "utility",
+      "source": "native_modules/slew_limiter/slew_limiter.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/slew_limiter/slew_limiter.cpp",
+      "wasm": "native_modules/slew_limiter/slew_limiter.wasm",
+      "wasmUrl": "native_modules/slew_limiter/slew_limiter.wasm",
       "wasmAvailable": true
     },
     {
@@ -274,6 +417,17 @@
       "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/tb303_filter/tb303_filter.cpp",
       "wasm": "native_modules/tb303_filter/tb303_filter.wasm",
       "wasmUrl": "native_modules/tb303_filter/tb303_filter.wasm",
+      "wasmAvailable": true
+    },
+    {
+      "name": "turing_machine",
+      "label": "Turing Machine",
+      "targetType": "turingMachine",
+      "kind": "sequencer",
+      "source": "native_modules/turing_machine/turing_machine.cpp",
+      "sourceUrl": "https://github.com/soundemote/soemdsp-sandbox/blob/master/native_modules/turing_machine/turing_machine.cpp",
+      "wasm": "native_modules/turing_machine/turing_machine.wasm",
+      "wasmUrl": "native_modules/turing_machine/turing_machine.wasm",
       "wasmAvailable": true
     },
     {

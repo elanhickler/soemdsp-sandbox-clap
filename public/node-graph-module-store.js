@@ -117,6 +117,8 @@ const nodeGraphModuleStoreTypes = Object.freeze([
   "lineBurnOscilloscope",
   "scope2d",
   "scope2dTrace",
+  "phosphorGrid2d",
+  "stereoScope",
   "parabol",
   "vibratoGenerator",
   "wowAndFlutter",
@@ -979,6 +981,18 @@ const nodeGraphModuleStoreCatalog = Object.freeze({
     description: "Sample-history X/Y oscilloscope for inspecting deterministic 2D traces without pixel burn decay.",
     label: "2D Trace",
     notes: ["xy trace", "sample history", "2D oscilloscope"],
+  },
+  phosphorGrid2d: {
+    category: "Oscilloscope",
+    description: "In development: digital-pixel-grid phosphor burn display. Simulation is pure brightness (no color, no GPU) drawn into a fixed-resolution grid instead of rescaling every point onto the display each frame; a Gradient Low/High color pair maps that brightness to color as a final, cheap lookup. Zooming just rescales the finished image -- the simulation itself never gets more expensive.",
+    label: "Phosphor Grid",
+    notes: ["digital pixel grid", "gradient mapped", "no per-point rescale", "cheap zoom", "in development"],
+  },
+  stereoScope: {
+    category: "Oscilloscope",
+    description: "In development: dedicated Left/Right stereo trace display. Overlapping signal is mixed toward green instead of blending additively, with a Hue Shift control to rotate the whole palette.",
+    label: "Stereo Scope",
+    notes: ["stereo display", "left/right trace", "hue shift", "in development"],
   },
   parabol: {
     category: "Modulators",

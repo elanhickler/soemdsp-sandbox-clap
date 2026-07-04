@@ -356,6 +356,11 @@ function snapNodeGraphWorkspaceEdgesToGrid(zoom = nodeGraphZoom()) {
   if (!workspace) {
     return;
   }
+  // Modular view always fills the viewport now -- don't snap it to a
+  // content-fit size (that's what the removed resize handle used to do).
+  if (workspace.closest(".node-wiring-panel.modular-only-view")) {
+    return;
+  }
   const rect = workspace.getBoundingClientRect();
   const chromeWidth = nodeGraphWorkspaceChromeSize("x");
   const chromeHeight = nodeGraphWorkspaceChromeSize("y");

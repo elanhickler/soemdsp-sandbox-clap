@@ -219,6 +219,240 @@ function createNodeGraphSabrinaReverbState() {
     nativeHandle: 0,
     nativeParamKey: "",
     nativeSampleRate: 0,
+    // Only created lazily if the native WASM SIMD module isn't available for
+    // offline rendering -- see nodeGraphSabrinaReverbJsSample below.
+    jsState: null,
+  };
+}
+
+// ---- Sabrina Reverb: non-SIMD JS fallback for offline rendering -----------
+// Same port as sabrinaReverbSample's fallback in node-live-audio-worklet.js
+// (see that file for the full derivation notes) -- ported from
+// sabrina_reverb.cpp's own scalar reference path (delaySample/diffuseSample/
+// sabrinaProcessBlockScalar), kept in sync with that file's version.
+function nodeGraphSabrinaReverbFinite(value) {
+  return Number.isFinite(value) && value > -1.0e12 && value < 1.0e12;
+}
+
+function nodeGraphSabrinaReverbParabol(value) {
+  const wrapped = value - Math.floor(value);
+  const fit = wrapped * 2.0 - 1.0;
+  return 4.0 * fit * (1.0 - Math.abs(fit));
+}
+
+function createNodeGraphSabrinaReverbDelay() {
+  return {
+    buffer: new Float32Array(192000),
+    driver: 0,
+    rndNext: 0,
+    feedback: 0,
+    rndAcc: 0,
+    offset: 0,
+    modInc: 0,
+    modSpeed: 0,
+    lfopercent: 0,
+    rndOffset: 0,
+    rndMod: 0,
+  };
+}
+
+function nodeGraphSabrinaReverbRnd(delay) {
+  delay.rndNext = (delay.rndNext + 109) % 123094;
+  delay.rndAcc = nodeGraphSabrinaReverbParabol(
+    nodeGraphSabrinaReverbParabol((delay.rndNext + delay.rndAcc + 10.0) * 134987.489798 + 1987.19687) * 1987.4987 + 98497.19879,
+  );
+  return delay.rndAcc * 0.5 + 0.5;
+}
+
+function nodeGraphSabrinaReverbSetOffsetSize(delay, size, maxDelaySize) {
+  delay.offset = maxDelaySize * delay.rndOffset * (size * 0.1 + 0.0000001) + 1.0;
+}
+
+function nodeGraphSabrinaReverbInitializeMod(delay, lfoSeconds, lfoVariation, sampleRate) {
+  const seconds = lfoSeconds + delay.rndMod * lfoVariation;
+  delay.modSpeed = (1.0 / (seconds > 0.000001 ? seconds : 0.000001)) / sampleRate;
+}
+
+function nodeGraphSabrinaReverbInitializeDelay(delay, seed, sampleRate) {
+  delay.buffer.fill(0);
+  delay.driver = 0;
+  delay.feedback = 0;
+  delay.rndNext = ((seed % 123094) + 123094) % 123094;
+  delay.rndAcc = 0;
+  nodeGraphSabrinaReverbRnd(delay);
+  nodeGraphSabrinaReverbRnd(delay);
+  nodeGraphSabrinaReverbRnd(delay);
+  delay.rndOffset = nodeGraphSabrinaReverbRnd(delay);
+  delay.rndMod = nodeGraphSabrinaReverbRnd(delay);
+  delay.modInc = 0;
+  delay.lfopercent = 0;
+  nodeGraphSabrinaReverbSetOffsetSize(delay, 0.06, sampleRate * 4.0);
+  nodeGraphSabrinaReverbInitializeMod(delay, 1.0, 0.001, sampleRate);
+}
+
+function nodeGraphSabrinaReverbReadDelay(delay, where) {
+  const size = delay.buffer.length;
+  let wrapped = where % size;
+  if (wrapped < 0) {
+    wrapped += size;
+  }
+  const before = Math.floor(wrapped);
+  const after = (before + 1) % size;
+  const mix = wrapped - before;
+  return delay.buffer[before] * (1.0 - mix) + delay.buffer[after] * mix;
+}
+
+function nodeGraphSabrinaReverbDelaySample(delay, input) {
+  const safeInput = nodeGraphSabrinaReverbFinite(input) ? input : 0.0;
+  delay.modInc += delay.modSpeed;
+  const lfo = nodeGraphSabrinaReverbParabol(delay.modInc) * 0.5 + 0.5;
+  const readPosition = delay.driver - delay.offset - delay.offset * lfo * delay.lfopercent;
+  delay.driver = (delay.driver + 1) % delay.buffer.length;
+  const delayed = nodeGraphSabrinaReverbReadDelay(delay, readPosition);
+  delay.buffer[delay.driver] = safeInput;
+  return nodeGraphSabrinaReverbFinite(delayed) ? delayed : 0.0;
+}
+
+function nodeGraphSabrinaReverbDiffuseSample(delay, input) {
+  const safeInput = nodeGraphSabrinaReverbFinite(input) ? input : 0.0;
+  delay.modInc += delay.modSpeed;
+  const lfo = nodeGraphSabrinaReverbParabol(delay.modInc) * 0.5 + 0.5;
+  const readPosition = delay.driver - delay.offset - delay.offset * lfo * delay.lfopercent;
+  delay.driver = (delay.driver + 1) % delay.buffer.length;
+  const delayed = nodeGraphSabrinaReverbReadDelay(delay, readPosition);
+  delay.buffer[delay.driver] = clampNodeSliderValue((0.0 - safeInput) - delayed * delay.feedback, -16.0, 16.0);
+  const output = safeInput * delay.feedback - delayed * (1.0 - delay.feedback * delay.feedback);
+  return nodeGraphSabrinaReverbFinite(output) ? output : 0.0;
+}
+
+function nodeGraphSabrinaReverbReseedDelays(state, seed) {
+  state.seed = seed;
+  for (let index = 0; index < 14; index += 1) {
+    nodeGraphSabrinaReverbInitializeDelay(state.delays[index], index * 137 + 7 + seed * 9973, state.sampleRate);
+  }
+}
+
+function nodeGraphSabrinaReverbApplyDelayGeometry(state) {
+  const maxDelaySize = state.sampleRate * 4.0;
+  const lfoSpeed = ((1.0 - state.smoothedLfoBaseSpeed) * 1.95 + 0.5) * 0.5;
+  const lfoVariation = (1.0 - state.smoothedLfoVariation) * 0.25;
+  const diffusionSizeFactor = state.smoothedDiffusionSize * 0.1 + 0.0000001;
+  const sharedFeedback = state.diffusionAmount;
+  const sharedLfopercent = state.smoothedLfoAmplitude * 0.1;
+  for (let index = 0; index < 12; index += 1) {
+    const delay = state.delays[index];
+    delay.offset = maxDelaySize * diffusionSizeFactor * delay.rndOffset + 1.0;
+    const seconds = lfoSpeed + delay.rndMod * lfoVariation;
+    const safeSeconds = Math.max(seconds, 0.000001);
+    delay.modSpeed = (1.0 / safeSeconds) / state.sampleRate;
+    delay.feedback = sharedFeedback;
+    delay.lfopercent = sharedLfopercent;
+  }
+  for (let index = 12; index < 14; index += 1) {
+    const delay = state.delays[index];
+    delay.offset = (maxDelaySize - 2.0) * state.smoothedDelaySize * 0.1 + 1.0;
+    delay.lfopercent = state.smoothedLfoAmplitude * 0.1;
+    nodeGraphSabrinaReverbInitializeMod(delay, lfoSpeed, lfoVariation, state.sampleRate);
+  }
+}
+
+function nodeGraphSabrinaReverbSmoothingNeedsWork(state) {
+  const epsilon = 1e-6;
+  const near = (a, b) => Math.abs(a - b) < epsilon;
+  return !(
+    near(state.smoothedDiffusionSize, state.diffusionSize) &&
+    near(state.smoothedDelaySize, state.delaySize) &&
+    near(state.smoothedLfoAmplitude, state.lfoAmplitude) &&
+    near(state.smoothedLfoBaseSpeed, state.lfoBaseSpeed) &&
+    near(state.smoothedLfoVariation, state.lfoVariation)
+  );
+}
+
+function nodeGraphSabrinaReverbAdvanceSmoothing(state) {
+  if (!nodeGraphSabrinaReverbSmoothingNeedsWork(state)) {
+    return;
+  }
+  const alpha = state.paramSmoothAlpha;
+  state.smoothedDiffusionSize += (state.diffusionSize - state.smoothedDiffusionSize) * alpha;
+  state.smoothedDelaySize += (state.delaySize - state.smoothedDelaySize) * alpha;
+  state.smoothedLfoAmplitude += (state.lfoAmplitude - state.smoothedLfoAmplitude) * alpha;
+  state.smoothedLfoBaseSpeed += (state.lfoBaseSpeed - state.smoothedLfoBaseSpeed) * alpha;
+  state.smoothedLfoVariation += (state.lfoVariation - state.smoothedLfoVariation) * alpha;
+  nodeGraphSabrinaReverbApplyDelayGeometry(state);
+}
+
+function createNodeGraphSabrinaReverbJsState(sampleRate) {
+  const safeRate = clampNodeSliderValue(Number(sampleRate) || 44100, 1, 192000);
+  const state = {
+    delays: Array.from({ length: 14 }, () => createNodeGraphSabrinaReverbDelay()),
+    sampleRate: safeRate,
+    ch0: 0,
+    ch1: 0,
+    lastWet: 0,
+    mix: 0.43,
+    diffusionSize: 0.35,
+    diffusionAmount: 0.70,
+    delaySize: 0.02,
+    recycle: 0.70,
+    lfoAmplitude: 0.07,
+    lfoBaseSpeed: 0.83,
+    lfoVariation: 0.001,
+    seed: 0,
+    smoothedDiffusionSize: 0.35,
+    smoothedDelaySize: 0.02,
+    smoothedLfoAmplitude: 0.07,
+    smoothedLfoBaseSpeed: 0.83,
+    smoothedLfoVariation: 0.001,
+    paramSmoothAlpha: 1.0 - Math.exp(-1.0 / (0.05 * safeRate)),
+  };
+  nodeGraphSabrinaReverbReseedDelays(state, 0);
+  nodeGraphSabrinaReverbApplyDelayGeometry(state);
+  return state;
+}
+
+function nodeGraphSabrinaReverbJsSample(state, leftInput, rightInput, params, rateHz) {
+  const safeRate = clampNodeSliderValue(Number(rateHz) || 44100, 1, 192000);
+  if (state.sampleRate !== safeRate) {
+    Object.assign(state, createNodeGraphSabrinaReverbJsState(safeRate));
+  }
+  state.mix = clampNodeSliderValue(Number(params.mix) || 0, 0, 1);
+  state.diffusionSize = clampNodeSliderValue(Number(params.diffusionSize) || 0, 0, 1);
+  state.diffusionAmount = clampNodeSliderValue(Number(params.diffusionAmount) || 0, 0, 0.98);
+  state.delaySize = clampNodeSliderValue(Number(params.delaySize) || 0, 0, 1);
+  state.recycle = clampNodeSliderValue(Number(params.recycle) || 0, 0, 0.98);
+  state.lfoAmplitude = clampNodeSliderValue(Number(params.lfoAmplitude) || 0, 0, 1);
+  state.lfoBaseSpeed = clampNodeSliderValue(Number(params.lfoBaseSpeed) || 0, 0, 1);
+  state.lfoVariation = clampNodeSliderValue(Number(params.lfoVariation) || 0, 0, 1);
+  const seedInt = Math.round(Number(params.seed) || 0);
+  if (seedInt !== state.seed) {
+    nodeGraphSabrinaReverbReseedDelays(state, seedInt);
+  }
+
+  nodeGraphSabrinaReverbAdvanceSmoothing(state);
+  const dryLeft = nodeGraphSabrinaReverbFinite(leftInput) ? leftInput : 0.0;
+  const dryRight = nodeGraphSabrinaReverbFinite(rightInput) ? rightInput : dryLeft;
+  const preLeft = nodeGraphSabrinaReverbDelaySample(state.delays[12], state.ch1);
+  const preRight = nodeGraphSabrinaReverbDelaySample(state.delays[13], state.ch0);
+  let left = dryLeft + preLeft * state.recycle;
+  let right = dryRight + preRight * state.recycle;
+  for (let index = 0; index < 6; index += 1) {
+    const outLeft = nodeGraphSabrinaReverbDiffuseSample(state.delays[index * 2], left);
+    const outRight = nodeGraphSabrinaReverbDiffuseSample(state.delays[index * 2 + 1], right);
+    left = outLeft;
+    right = outRight;
+  }
+  state.ch0 = nodeGraphSabrinaReverbFinite(left) ? clampNodeSliderValue(left, -16.0, 16.0) : 0.0;
+  state.ch1 = nodeGraphSabrinaReverbFinite(right) ? clampNodeSliderValue(right, -16.0, 16.0) : 0.0;
+  const mixLeft = state.ch0 * state.mix + dryLeft * (1.0 - state.mix);
+  const mixRight = state.ch1 * state.mix + dryRight * (1.0 - state.mix);
+  state.lastWet = (state.ch0 + state.ch1) * 0.5;
+  return {
+    "Left Dry": dryLeft,
+    "Mono Dry": (dryLeft + dryRight) * 0.5,
+    "Right Dry": dryRight,
+    "Left Mix": mixLeft,
+    "Mono Mix": (mixLeft + mixRight) * 0.5,
+    "Right Mix": mixRight,
   };
 }
 
@@ -1173,10 +1407,19 @@ function nodeGraphSabrinaReverbSample(state, leftInput, rightInput, params, samp
   const dryLeft = nodeGraphSafeFilterNumber(leftInput, runtime, nodeId, null, "Sabrina left input");
   const dryRight = nodeGraphSafeFilterNumber(rightInput, runtime, nodeId, null, "Sabrina right input");
   const dryMono = (dryLeft + dryRight) * 0.5;
-  const dry = { "Left Dry": dryLeft, "Mono Dry": dryMono, "Right Dry": dryRight, "Left Mix": dryLeft, "Mono Mix": dryMono, "Right Mix": dryRight };
+  // Native WASM SIMD module missing/broken (runtime without WASM SIMD128
+  // support) -- fall back to a JS port of the reverb's own scalar reference
+  // algorithm instead of a dry passthrough, matching sabrinaReverbSample's
+  // fallback in node-live-audio-worklet.js.
+  const fallback = () => {
+    if (!state.jsState) {
+      state.jsState = createNodeGraphSabrinaReverbJsState(sampleRate);
+    }
+    return nodeGraphSabrinaReverbJsSample(state.jsState, dryLeft, dryRight, params, sampleRate);
+  };
   const native = runtime?.nativeSabrinaReverbReady ? runtime?.nativeSabrinaReverb : null;
   if (!native?.soemdsp_sabrina_reverb_create || !native?.soemdsp_sabrina_reverb_process) {
-    return dry;
+    return fallback();
   }
   try {
     const safeRate = Math.max(1, Math.round(Number(sampleRate) || 44100));
@@ -1189,7 +1432,7 @@ function nodeGraphSabrinaReverbSample(state, leftInput, rightInput, params, samp
       state.nativeParamKey = "";
     }
     if (!state.nativeHandle) {
-      return dry;
+      return fallback();
     }
     const safeParams = {
       delaySize: Math.max(0, Math.min(1, nodeGraphSafeFilterNumber(params.delaySize, runtime, nodeId, null, "Sabrina delay size"))),
@@ -1240,7 +1483,7 @@ function nodeGraphSabrinaReverbSample(state, leftInput, rightInput, params, samp
     }
     state.nativeHandle = 0;
     state.nativeParamKey = "";
-    return dry;
+    return fallback();
   }
 }
 

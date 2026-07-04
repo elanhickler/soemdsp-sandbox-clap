@@ -22,7 +22,7 @@ const nodeGraphShaderScriptScopeSyncPatternSource = nodeGraphShaderScriptScopeSy
   .map((mode) => mode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
   .join("|");
 const nodeGraphShaderScriptHighlightTokenPattern = new RegExp(
-  `#[0-9a-fA-F]{3,8}\\b|\\b(?:dot[12]\\.(?:global|globals)\\.(?:size|brightness|blur|color)|(?:dot[12]|blend|video|scope)\\.[a-zA-Z_]\\w*|globalsize|global\\.size)\\b|\\b(?:${nodeGraphShaderScriptBlendModePatternSource}|${nodeGraphShaderScriptScopeModePatternSource}|${nodeGraphShaderScriptScopeSyncPatternSource}|none|output\\d+)\\b|~|-?\\d+(?:\\.\\d+)?\\b|[=*]`,
+  `#[0-9a-fA-F]{3,8}\\b|\\b(?:dot1\\.(?:global|globals)\\.(?:size|brightness|blur|color)|(?:dot1|blend|video|scope)\\.[a-zA-Z_]\\w*|globalsize|global\\.size)\\b|\\b(?:${nodeGraphShaderScriptBlendModePatternSource}|${nodeGraphShaderScriptScopeModePatternSource}|${nodeGraphShaderScriptScopeSyncPatternSource}|none|output\\d+)\\b|~|-?\\d+(?:\\.\\d+)?\\b|[=*]`,
   "g",
 );
 const nodeGraphShaderScriptEditableTokenPattern = new RegExp(
@@ -78,10 +78,6 @@ dot1.color      = dot1.global.color;
 dot1.size       = 1.0 * dot1.global.size;
 dot1.blur       = 0.00;
 dot1.brightness = 4.50;
-dot2.color      = dot2.global.color;
-dot2.size       = 1.0 * dot2.global.size;
-dot2.blur       = 0.00;
-dot2.brightness = 0.45;
 blend.mode      = laser;`);
   const visualLegacy = compactNodeGraphShaderScriptSource(
     genericLegacy.replace("scope.mode      = 1d_full;", "scope.mode      = x_y;"),

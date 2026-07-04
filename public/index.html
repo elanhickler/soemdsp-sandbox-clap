@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>soemdsp-sandbox</title>
-  <link rel="stylesheet" href="./public/styles.css?v=jerobeam-integration-20260708">
+  <link rel="stylesheet" href="./public/styles.css?v=modular-scrollbar-gutter-1">
 
 </head>
 <body class="debug-collapsed node-boot-loading">
@@ -212,6 +212,8 @@
             <button id="nodeModuleInterfaceControlsToggleButton" type="button" role="menuitem" aria-pressed="true">Hide Control Surfaces</button>
             <button id="nodeModuleSlidersToggleButton" type="button" role="menuitem" aria-pressed="true">Hide Sliders</button>
             <button id="nodeTooltipToggleButton" type="button" role="menuitem" aria-pressed="true">Hide Tips</button>
+            <button id="nodeDebugToggleButton" type="button" role="menuitem" aria-pressed="true">Hide Debug</button>
+            <button id="nodeModularBorderToggleButton" type="button" role="menuitem" aria-pressed="false">Show Border</button>
             <button id="nodeSliderAmountToggleButton" type="button" role="menuitem" aria-pressed="false">Show Amount Slider</button>
             <button id="nodeSliderPositionToggleButton" type="button" role="menuitem" aria-pressed="true">Hide Position Slider</button>
           </div>
@@ -2105,39 +2107,8 @@
                   aria-label="Generated display dot 1 image preview"></canvas>
               </div>
             </div>
-            <div class="node-master-scope-dot-core-row">
-              <button
-                id="nodeMasterScopeDotCore2Enabled"
-                class="node-master-scope-dot-core-title"
-                type="button"
-                data-global-scope-dot-toggle="dot2"
-                data-tooltip-key="displaySettings.dot2Toggle"
-                aria-pressed="true">Dot 2</button>
-              <label>
-              <span>size px</span>
-              <input id="nodeMasterScopeDotCore2Size" type="number" min="0.01" max="10" step="0.01" data-global-scope-input="dotCore2Size" data-global-scope-number-drag="true" data-tooltip-key="displaySettings.dot2Size" value="4">
-              </label>
-              <label>
-              <span>brightness</span>
-              <input id="nodeMasterScopeDotCore2Brightness" type="number" min="0" max="40" step="0.01" data-global-scope-input="dotCore2Brightness" data-global-scope-number-drag="true" data-tooltip-key="displaySettings.dot2Brightness" value="0.45">
-              </label>
-              <label>
-                <span>color</span>
-                <input id="nodeMasterScopeDotCore2Color" type="color" data-global-scope-input="dotCore2Color" data-tooltip-key="displaySettings.dot2Color" value="#17002f">
-              </label>
-              <div class="node-master-scope-dot-preview-shell">
-                <span>dot image</span>
-                <canvas
-                  id="nodeMasterScopeDotCore2Preview"
-                  class="node-master-scope-dot-preview"
-                  width="64"
-                  height="64"
-                  data-tooltip-key="displaySettings.dot2Preview"
-                  aria-label="Generated display dot 2 image preview"></canvas>
-              </div>
-            </div>
             <div class="node-master-scope-dot-preview-shell node-master-scope-dot-preview-combined">
-              <span>combined dot image</span>
+              <span>dot image</span>
               <canvas
                 id="nodeMasterScopeDotPreview"
                 class="node-master-scope-dot-preview"
@@ -2288,7 +2259,6 @@
           <span id="nodeLiveEngineStatus" class="pill">engine idle</span>
           <span id="nodeLivePlanStatus" class="pill">plan idle</span>
           <span id="nodeLiveMeter" class="pill" data-live-clips="0">live peak 0 / rms 0</span>
-          <span id="nodeGpuAdditiveStatus" class="pill">gpu add idle</span>
           <span id="nodeLiveRouteStatus" class="pill">schedule stopped</span>
         </div>
         <button id="nodeDeleteButton" type="button" disabled>Delete Selection</button>
@@ -2959,8 +2929,8 @@
   <script src="./public/node-graph-default-buttons.js?v=patch-save-refresh-1"></script>
   <script src="./public/node-graph-cookbook-filter.js?v=filter-curve-zero-cutoffs-1780822200000"></script>
   <script src="./public/node-graph-color-standards.js?v=color-standards-1"></script>
-  <script src="./public/node-graph-module-definitions.js?v=jerobeam-integration-20260708"></script>
-  <script src="./public/node-graph-module-store.js?v=jerobeam-integration-20260708"></script>
+  <script src="./public/node-graph-module-definitions.js?v=phosphor-grid-20260703"></script>
+  <script src="./public/node-graph-module-store.js?v=phosphor-grid-gradient-aa-1"></script>
   <script src="./public/node-graph-module-sizing.js?v=text-box-height-2"></script>
   <script src="./public/node-graph-metadata-kinds.js?v=0051"></script>
   <script src="./public/node-graph-parameter-metadata.js?v=jerobeam-integration-20260708"></script>
@@ -2985,10 +2955,10 @@
   <script src="./public/node-graph-settings-text-fit.js?v=slider-unit-color-1780307400000"></script>
   <script src="./public/node-graph-default-preset.js?v=embed-config-20260701"></script>
   <script src="./public/node-graph-script-status.js?v=slider-unit-color-1780307400000"></script>
-  <script src="./public/node-graph-view-controls.js?v=embed-hideui-merge-20260702"></script>
-  <script src="./public/node-graph-workspace-geometry.js?v=0020"></script>
+  <script src="./public/node-graph-view-controls.js?v=modular-fullbleed-1"></script>
+  <script src="./public/node-graph-workspace-geometry.js?v=modular-fullbleed-1"></script>
   <script src="./public/node-graph-workspace-zoom.js?v=embed-autoframe-merge-20260702"></script>
-  <script src="./public/node-graph-workspace-view.js?v=pinch-pan-handoff-20260701"></script>
+  <script src="./public/node-graph-workspace-view.js?v=modular-fullbleed-1"></script>
   <script src="./public/node-graph-camera-view.js?v=utility-camera-feed-1780810000000"></script>
   <script src="./public/node-graph-clap-host.js?v=0051"></script>
   <script src="./public/node-graph-marquee-selection.js?v=slider-unit-color-1780307400000"></script>
@@ -2996,7 +2966,9 @@
   <script src="./public/node-graph-context-menu.js?v=js-code-button-20260701"></script>
   <script src="./public/node-graph-module-actions.js?v=js-code-button-20260701"></script>
   <script src="./public/node-graph-code-screen.js?v=canvas-video-list-20260650"></script>
-  <script src="./public/node-graph-module-scopes.js?v=trace-sync-cleanup-20260701"></script>
+  <script src="./public/node-graph-module-scopes.js?v=phosphor-grid-gradient-aa-1"></script>
+  <script src="./public/node-graph-stereo-scope.js?v=phosphor-grid-20260703"></script>
+  <script src="./public/node-graph-phosphor-scope.js?v=phosphor-grid-downscale-smooth-1"></script>
   <script src="./public/node-graph-shader-script.js?v=unified-window-pos-1"></script>
   <script src="./public/node-graph-canvas-script.js?v=unified-window-pos-1"></script>
   <script src="./public/node-graph-module-factories.js?v=pitch-quantizer-01v-oct-20260701"></script>
@@ -3031,8 +3003,8 @@
   <script src="./public/node-graph-debug-copy.js?v=slider-unit-color-1780307400000"></script>
   <script src="./public/node-graph-execution-debug-api.js?v=noise-generator-stereo-20260630"></script>
   <script src="./public/node-graph-execution-debug-view.js?v=skip-hidden-panel-recompile-20260707"></script>
-  <script src="./public/node-graph-tooltips.js?v=0028"></script>
-  <script src="./public/node-graph-interaction-help.js?v=0025"></script>
+  <script src="./public/node-graph-tooltips.js?v=0032"></script>
+  <script src="./public/node-graph-interaction-help.js?v=modular-border-toggle-1"></script>
   <script src="./public/presets/useruisettings.js?v=noise-generator-stereo-20260630"></script>
   <script src="./public/node-graph-ui-settings-definitions.js?v=shader-default-on-0161"></script>
   <script src="./public/node-graph-ui-settings-utils.js?v=slider-unit-color-1780307400000"></script>
@@ -3043,12 +3015,12 @@
   <script src="./public/node-graph-keyboard-shortcuts.js?v=shift-height-resize-1"></script>
   <script src="./public/node-graph-live-status-text.js?v=live-plan-preserve-20260634"></script>
   <script src="./public/node-graph-live-status-controls.js?v=slider-unit-color-1780307400000"></script>
-  <script src="./public/node-graph-live-meter-controls.js?v=audio-overrun-meter-2"></script>
+  <script src="./public/node-graph-live-meter-controls.js?v=gpu-additive-removed-1"></script>
   <script src="./public/node-graph-live-input-status.js?v=slider-unit-color-1780307400000"></script>
   <script src="./public/node-graph-live-evidence.js?v=live-plan-preserve-20260634"></script>
   <script src="./public/node-graph-live-control-rendering.js?v=stable-live-buttons-20260641"></script>
   <script src="./public/node-graph-default-patch.js?v=content-height-only-1"></script>
-  <script src="./public/node-graph-state.js?v=chaos-modules-2-20260701"></script>
+  <script src="./public/node-graph-state.js?v=modular-border-toggle-1"></script>
   <script src="./public/node-graph-external-ui-events.js?v=autostart-race-fix-20260702"></script>
   <script src="./public/node-graph-patch-core.js?v=display-mode-persistence-20260650"></script>
   <script src="./public/node-graph-patch-lww-live.js?v=lww-live-20260702"></script>
@@ -3057,7 +3029,6 @@
   <script src="./public/node-graph-live-plan-runtime.js?v=jerobeam-integration-20260708"></script>
   <script src="./public/node-graph-live-parameter-runtime.js?v=skip-unmodulated-20260702"></script>
   <script src="./public/node-graph-oscillator-runtime.js?v=0147"></script>
-  <script src="./public/node-graph-gpu-additive-backend.js?v=external-graph-inputs-1780816800000"></script>
   <script src="./public/node-graph-jerobeam-spiral.js?v=node-graph-jerobeam-spiral-refactor-1780371000000"></script>
   <script src="./public/node-graph-fractal-spiral.js?v=fractal-spiral-1-20260703"></script>
   <script src="./public/node-graph-lorenz-attractor.js?v=lorenz-unbounded-speed-1"></script>
@@ -3075,20 +3046,20 @@
   <script src="./public/node-graph-chord-memory.js?v=chaos-modules-2-20260701"></script>
   <script src="./public/node-graph-turing-machine.js?v=chaos-modules-2-20260701"></script>
   <script src="./public/node-graph-pitch-quantizer.js?v=pitch-quantizer-melody-20260701"></script>
-  <script src="./public/node-graph-live-frame-evaluator.js?v=jerobeam-integration-20260708"></script>
+  <script src="./public/node-graph-live-frame-evaluator.js?v=sabrina-js-fallback-1"></script>
   <script src="./public/node-graph-surge-oscillator.js?v=surge-oscillator-port-20260702"></script>
-  <script src="./public/node-graph-live-runtime.js?v=jerobeam-integration-20260708"></script>
+  <script src="./public/node-graph-live-runtime.js?v=gpu-additive-removed-1"></script>
   <script src="./public/node-graph-wire-controller-bootstrap.js?v=wire-break-trigger-0129"></script>
   <script src="./public/node-graph-workspace-event-bindings.js?v=dual-wire-mode-1"></script>
   <script src="./public/node-graph-render-live-event-bindings.js?v=beta-polish-1"></script>
-  <script src="./public/node-graph-header-event-bindings.js?v=patch-browser-button-20260702"></script>
+  <script src="./public/node-graph-header-event-bindings.js?v=modular-border-toggle-1"></script>
   <script src="./public/node-graph-help-event-bindings.js?v=remove-workspace-view-0002"></script>
   <script src="./public/node-graph-scene-menu-event-bindings.js?v=text-box-height-1"></script>
   <script src="./public/node-graph-uidev-event-bindings.js?v=origin-marker-uidev-1"></script>
   <script src="./public/node-graph-settings-event-bindings.js?v=metadata-popover-bind-1"></script>
   <script src="./public/node-graph-slider-event-bindings.js?v=node-graph-slider-event-bindings-refactor-1780369200000"></script>
   <script src="./public/node-graph-event-bindings.js?v=iframe-focus-on-pointerdown-20260702"></script>
-  <script src="./public/node-graph-bootstrap.js?v=autostart-race-fix-20260702"></script>
+  <script src="./public/node-graph-bootstrap.js?v=modular-border-toggle-1"></script>
   <script src="./public/app-event-bindings.js?v=app-event-bindings-refactor-1780361400000"></script>
   <script src="./public/app.js?v=loading-steps-1"></script>
 </body>

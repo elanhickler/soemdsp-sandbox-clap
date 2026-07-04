@@ -61,6 +61,8 @@ async function initNodeGraphMvp() {
   renderNodeGraphModuleScopeBrightnessControl();
   renderNodeGraphSnapGridButton();
   renderNodeGraphTooltipToggle();
+  renderNodeGraphDebugToggle();
+  renderNodeGraphModularBorderToggle();
   renderNodeGraphSliderVisibilityToggles();
   renderNodeGraphSliderLayout();
   ensureNodeGraphStartupModulesVisible();

@@ -148,6 +148,12 @@ function nodeInteractionMouseHint(element) {
   if (element.id === "nodeTooltipToggleButton") {
     return nodeGraphTooltipText(nodeGraphMvp.tooltipVisible ? "view.tipsHide" : "view.tipsShow");
   }
+  if (element.id === "nodeDebugToggleButton") {
+    return nodeGraphTooltipText(nodeGraphMvp.debugVisible ? "view.debugHide" : "view.debugShow");
+  }
+  if (element.id === "nodeModularBorderToggleButton") {
+    return nodeGraphTooltipText(nodeGraphMvp.modularBorderVisible ? "view.modularBorderHide" : "view.modularBorderShow");
+  }
   if (element.id === "nodeSliderAmountToggleButton") {
     return nodeGraphTooltipText(nodeGraphMvp.sliderAmountVisible ? "view.sliderAmountHide" : "view.sliderAmountShow");
   }

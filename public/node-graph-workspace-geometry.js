@@ -16,14 +16,20 @@ function applyNodeGraphWorkspaceView() {
   workspace.style.setProperty("--node-grid-height", `${nodeGraphGridHeight()}px`);
   workspace.style.setProperty("--node-grid-size", `${nodeGraphGridSize()}px`);
   workspace.style.setProperty("--node-grid-width", `${nodeGraphGridWidth()}px`);
+  // Modular view always fills the full viewport now (the manual resize
+  // handle that used to set patch.view.widthGu/heightGu is gone) -- ignore
+  // any saved view size and let the stylesheet's 100dvw/100dvh default win.
+  const isModularOnlyView = Boolean(
+    workspace.closest(".node-wiring-panel.modular-only-view"),
+  );
   const view = normalizeNodeGraphPatchView(nodeGraphMvp.patch.view);
   const visibleView = view.widthGu > 0 && view.heightGu > 0
     ? clampNodeGraphWorkspaceGridSizeToViewport(view, workspace)
     : view;
-  const widthCss = visibleView.widthGu > 0
+  const widthCss = !isModularOnlyView && visibleView.widthGu > 0
     ? nodeGraphWorkspaceWidthCss(visibleView.widthGu * nodeGraphGridWidth())
     : null;
-  const heightCss = visibleView.heightGu > 0
+  const heightCss = !isModularOnlyView && visibleView.heightGu > 0
     ? nodeGraphWorkspaceHeightCss(visibleView.heightGu * nodeGraphGridHeight())
     : null;
   applyNodeGraphWorkspaceSizeCss(workspace, widthCss, heightCss);

@@ -82,16 +82,17 @@ const nodeGraphModuleScopeDefaultSettings = Object.freeze({
   sync: true,
   timeMs: 20,
 });
+// A scope's glowing point used to be two overlaid layers (a bright small
+// "dot1" core plus a dim larger "dot2" halo, PrettyScope-style). Dot2 has
+// been removed -- this is now a single dot, kept as a "dot1" nested key
+// rather than flattened so this hasn't churned every call site that reads
+// nodeGraphModuleScopeDefaultDotCores.dot1.*. If multiple dots/layers come
+// back later, this is the natural place to grow into an array again.
 const nodeGraphModuleScopeDefaultDotCores = Object.freeze({
   dot1: Object.freeze({
     brightness: 4.5,
     color: "#ffffff",
     size: 3.18,
-  }),
-  dot2: Object.freeze({
-    brightness: 0.45,
-    color: "#17002f",
-    size: 4,
   }),
   traceColor: "#3de0ff",
 });
@@ -167,10 +168,8 @@ function nodeGraphScopeHexColorToRgb(color) {
   return [0, 2, 4].map((offset) => parseInt(normalized.slice(offset + 1, offset + 3), 16) / 255);
 }
 
-function nodeGraphModuleScopeDefaultDotCore(dotName) {
-  return dotName === "dot2"
-    ? nodeGraphModuleScopeDefaultDotCores.dot2
-    : nodeGraphModuleScopeDefaultDotCores.dot1;
+function nodeGraphModuleScopeDefaultDotCore() {
+  return nodeGraphModuleScopeDefaultDotCores.dot1;
 }
 
 function nodeGraphModuleScopeDefaultShaderSourceForNode(node) {
@@ -248,12 +247,11 @@ function nodeGraphModuleScopeShaderOutputPortForSlot(slot) {
 }
 
 function nodeGraphModuleScopeShaderAssignmentValue(source, dotName, key) {
-  const safeDotName = dotName === "dot2" ? "dot2" : "dot1";
   const safeKey = String(key || "").replace(/[^\w]/g, "");
   if (!safeKey) {
     return "";
   }
-  const match = String(source || "").match(new RegExp(`\\b${safeDotName}\\.${safeKey}\\s*=\\s*([^;]+)\\s*;`));
+  const match = String(source || "").match(new RegExp(`\\bdot1\\.${safeKey}\\s*=\\s*([^;]+)\\s*;`));
   return String(match?.[1] || "").trim();
 }
 
@@ -262,23 +260,18 @@ function nodeGraphModuleScopeShaderColor(source, dotName, fallback) {
   if (/^#[0-9a-fA-F]{3,8}$/.test(value)) {
     return nodeGraphNormalizeScopeTraceColor(value);
   }
-  if (new RegExp(`^${dotName}\\.(?:global|globals)\\.color$`).test(value)) {
-    return nodeGraphModuleScopeShaderGlobalColor(dotName);
+  if (/^dot1\.(?:global|globals)\.color$/.test(value)) {
+    return nodeGraphModuleScopeShaderGlobalColor();
   }
   return fallback;
 }
 
-function nodeGraphModuleScopeShaderGlobalColor(dotName) {
-  const defaultCore = nodeGraphModuleScopeDefaultDotCore(dotName);
-  return dotName === "dot2"
-    ? normalizeNodeGraphModuleScopeDotCoreColor(
-      nodeGraphMvp?.moduleScopeDotCore2Color ?? defaultCore.color,
-      defaultCore.color,
-    )
-    : normalizeNodeGraphModuleScopeDotCoreColor(
-      nodeGraphMvp?.moduleScopeDotCore1Color ?? defaultCore.color,
-      defaultCore.color,
-    );
+function nodeGraphModuleScopeShaderGlobalColor() {
+  const defaultCore = nodeGraphModuleScopeDefaultDotCore();
+  return normalizeNodeGraphModuleScopeDotCoreColor(
+    nodeGraphMvp?.moduleScopeDotCore1Color ?? defaultCore.color,
+    defaultCore.color,
+  );
 }
 
 function nodeGraphModuleScopeShaderNumber(source, dotName, key, fallback) {
@@ -292,21 +285,13 @@ function nodeGraphModuleScopeShaderNumber(source, dotName, key, fallback) {
 }
 
 function nodeGraphModuleScopeShaderGlobalValue(dotName, key, fallback) {
-  const dotIndex = dotName === "dot2" ? 2 : 1;
-  const defaultCore = nodeGraphModuleScopeDefaultDotCore(dotName);
-  const enabled = dotIndex === 2
-    ? nodeGraphMvp?.moduleScopeDotCore2Enabled !== false
-    : nodeGraphMvp?.moduleScopeDotCore1Enabled !== false;
+  const defaultCore = nodeGraphModuleScopeDefaultDotCore();
+  const enabled = nodeGraphMvp?.moduleScopeDotCore1Enabled !== false;
   if (key === "size") {
-    const size = dotIndex === 2
-      ? normalizeNodeGraphModuleScopeDotCoreSize(
-        nodeGraphMvp?.moduleScopeDotCore2Size ?? defaultCore.size,
-        defaultCore.size,
-      )
-      : normalizeNodeGraphModuleScopeDotCoreSize(
-        nodeGraphMvp?.moduleScopeDotCore1Size ?? defaultCore.size,
-        defaultCore.size,
-      );
+    const size = normalizeNodeGraphModuleScopeDotCoreSize(
+      nodeGraphMvp?.moduleScopeDotCore1Size ?? defaultCore.size,
+      defaultCore.size,
+    );
     return normalizeNodeGraphModuleScopeDotCoreSize(
       (Number(fallback) || 0) * (size / defaultCore.size),
       defaultCore.size,
@@ -316,15 +301,10 @@ function nodeGraphModuleScopeShaderGlobalValue(dotName, key, fallback) {
     if (!enabled) {
       return 0;
     }
-    return dotIndex === 2
-      ? normalizeNodeGraphModuleScopeDotCoreBrightness(
-        nodeGraphMvp?.moduleScopeDotCore2Brightness ?? defaultCore.brightness,
-        defaultCore.brightness,
-      )
-      : normalizeNodeGraphModuleScopeDotCoreBrightness(
-        nodeGraphMvp?.moduleScopeDotCore1Brightness ?? defaultCore.brightness,
-        defaultCore.brightness,
-      );
+    return normalizeNodeGraphModuleScopeDotCoreBrightness(
+      nodeGraphMvp?.moduleScopeDotCore1Brightness ?? defaultCore.brightness,
+      defaultCore.brightness,
+    );
   }
   if (key === "blur") {
     return Number.isFinite(Number(defaultCore.blur)) ? normalizeNodeGraphModuleScopeDotBlur(defaultCore.blur, 0) : 0;
@@ -340,9 +320,9 @@ function nodeGraphModuleScopeShaderExpressionPartValue(part, dotName, key, fallb
   if (/^-?\d+(?:\.\d+)?$/.test(text)) {
     return Number(text);
   }
-  const globalMatch = text.match(/^dot([12])\.(?:global|globals)\.(size|brightness|blur)$/);
+  const globalMatch = text.match(/^dot1\.(?:global|globals)\.(size|brightness|blur)$/);
   if (globalMatch) {
-    return nodeGraphModuleScopeShaderGlobalValue(`dot${globalMatch[1]}`, globalMatch[2], fallback);
+    return nodeGraphModuleScopeShaderGlobalValue("dot1", globalMatch[1], fallback);
   }
   if (text === "globalsize" || text === "global.size") {
     return nodeGraphModuleScopeShaderGlobalValue(dotName, "size", fallback);
@@ -387,14 +367,9 @@ function nodeGraphModuleScopeShaderBlurRatio(source, dotName, fallback = 0) {
 function nodeGraphModuleScopeLightShaderStyle(slot, buffer) {
   const source = nodeGraphModuleScopeShaderSourceForSlot(slot);
   const dotCore1Enabled = nodeGraphMvp?.moduleScopeDotCore1Enabled !== false;
-  const dotCore2Enabled = nodeGraphMvp?.moduleScopeDotCore2Enabled !== false;
-  const outerFallback = normalizeNodeGraphModuleScopeDotCoreColor(
-    buffer.nodeGraphScopeLightOuterColor ?? nodeGraphMvp?.moduleScopeDotCore2Color ?? nodeGraphModuleScopeDefaultDotCores.dot2.color,
-    nodeGraphModuleScopeDefaultDotCores.dot2.color,
-  );
   const centerFallback = normalizeNodeGraphModuleScopeDotCoreColor(
-    buffer.nodeGraphScopeLightCenterColor ?? outerFallback,
-    outerFallback,
+    buffer.nodeGraphScopeLightCenterColor ?? nodeGraphModuleScopeDefaultDotCores.dot1.color,
+    nodeGraphModuleScopeDefaultDotCores.dot1.color,
   );
   return {
     centerBrightness: clampNodeSliderValue(
@@ -416,26 +391,6 @@ function nodeGraphModuleScopeLightShaderStyle(slot, buffer) {
       source,
       "dot1",
       0.035,
-    ),
-    outerBrightness: clampNodeSliderValue(
-      (dotCore2Enabled ? 1 : 0) * nodeGraphModuleScopeShaderNumber(
-        source,
-        "dot2",
-        "brightness",
-        normalizeNodeGraphModuleScopeDotCoreBrightness(
-          nodeGraphMvp?.moduleScopeDotCore2Brightness ?? nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-          nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-        ),
-      ),
-      0,
-      40,
-    ),
-    outerColor: nodeGraphModuleScopeShaderColor(source, "dot2", outerFallback),
-    outerBlur: nodeGraphModuleScopeShaderBlurRatio(source, "dot2", 0),
-    outerSize: nodeGraphModuleScopeShaderSizeRatio(
-      source,
-      "dot2",
-      0.09,
     ),
     source,
     usesShader: Boolean(source),
@@ -700,10 +655,6 @@ function setNodeGraphScopeNumberInputValue(input, value) {
     setNodeGraphModuleScopeDotCore1Size(input.value);
   } else if (input.dataset.globalScopeInput === "dotCore1Brightness") {
     setNodeGraphModuleScopeDotCore1Brightness(input.value);
-  } else if (input.dataset.globalScopeInput === "dotCore2Size") {
-    setNodeGraphModuleScopeDotCore2Size(input.value);
-  } else if (input.dataset.globalScopeInput === "dotCore2Brightness") {
-    setNodeGraphModuleScopeDotCore2Brightness(input.value);
   } else if (input.dataset.globalScopeInput === "discontinuitySkipSamples") {
     setNodeGraphModuleScopeDiscontinuitySkipSamples(input.value);
   } else {
@@ -2265,11 +2216,6 @@ const nodeGraphTraceDisplaySettingsDefaults = Object.freeze({
   color: "#75ebff",
   dot1Enabled: true,
   dot1Size: 0.08,
-  dot2Brightness: 0.18,
-  dot2Color: "#184fff",
-  dot2Enabled: true,
-  dot2Size: 0.24,
-  dot2LineThickness: 0.48,
   cycles: 2,
   lineThickness: 0.2,
   padding: 0,
@@ -2304,11 +2250,6 @@ const nodeGraphZeroDBurnSettingsDefaults = Object.freeze({
   dot1Color: "#75ebff",
   dot1Enabled: true,
   dot1Size: 0.08,
-  dot2LineThickness: 0.48,
-  dot2Brightness: 0.18,
-  dot2Color: "#184fff",
-  dot2Enabled: true,
-  dot2Size: 0.24,
   lineThickness: 0.2,
 });
 
@@ -2322,11 +2263,6 @@ const nodeGraphValueOscilloscopeSettingsDefaults = Object.freeze({
   decay: 0,
   dot1Enabled: true,
   dot1Size: 0.08,
-  dot2Brightness: 0.18,
-  dot2Color: "#184fff",
-  dot2Enabled: true,
-  dot2LineThickness: 0.48,
-  dot2Size: 0.24,
   lineLength: 0.88,
   lineThickness: 0.2,
 });
@@ -2347,11 +2283,6 @@ const nodeGraphScope2dSettingsDefaults = Object.freeze({
   dot1Color: "#75ebff",
   dot1Enabled: true,
   dot1Size: 0.08,
-  dot2Brightness: 0.18,
-  dot2Color: "#184fff",
-  dot2Enabled: true,
-  dot2Size: 0.24,
-  dot2LineThickness: 0.48,
   lineThickness: 0.2,
   scale: 1,
 });
@@ -2361,13 +2292,63 @@ const nodeGraphScope2dTraceSettingsDefaults = Object.freeze({
   dot1Color: "#75ebff",
   dot1Enabled: true,
   dot1Size: 0.08,
-  dot2Brightness: 0.18,
-  dot2Color: "#184fff",
-  dot2Enabled: true,
-  dot2Size: 0.24,
-  dot2LineThickness: 0.48,
   historySeconds: 0.05,
   lineThickness: 0.2,
+  scale: 1,
+});
+
+// Stereo Scope is a standalone module (see node-graph-stereo-scope.js for its
+// render/mix logic) kept separate from the Output module's own Left/Right
+// trace so this feature can evolve on its own -- dot1Color/dot1Size/etc are
+// the Left channel; rightColor is the Right channel; hueShift rotates the
+// final composited image after the red/blue-overlap-to-green mix.
+const nodeGraphStereoScopeSettingsDefaults = Object.freeze({
+  dot1Brightness: 0.92,
+  dot1Color: "#ff4d4d",
+  dot1Enabled: true,
+  dot1Size: 0.1,
+  hueShift: 0,
+  lineThickness: 0.35,
+  rightColor: "#4d8dff",
+});
+
+// Phosphor Grid is a proof-of-concept "digital pixel grid" variant of 2D
+// Burn (see node-graph-phosphor-scope.js). Unlike scope2d's WebGL burn
+// framebuffer -- which rescales every incoming point onto the *display's*
+// current on-screen pixel resolution every frame, so zooming in or having a
+// bigger window makes the simulation itself more expensive -- this keeps a
+// grid sized to match the display's pixel resolution AT 1.00 ZOOM (via
+// nodeGraphModuleScopeUnzoomedLength, dividing the canvas's current pixel
+// size by the current zoom factor). At zoom 1.00 that's a 1:1 mapping, so it
+// looks like an ordinary smooth burn scope -- nothing pixelly to see. Zoom
+// in and the on-screen canvas grows, but the grid does NOT grow to match
+// (it's still sized for the 1.00-zoom footprint), so each grid cell now
+// covers more than one screen pixel and you start seeing the underlying
+// phosphor "pixels" as blocks -- the simulation cost never increased, you're
+// just seeing its fixed resolution magnified. resolutionScale is a manual
+// multiplier on top of that native-at-1.00 size, for deliberately going
+// lower- or higher-res than native.
+// Phosphor Grid dropped 2D Burn's WebGL renderer reuse entirely -- there is
+// no shader, no framebuffer, no GPU context here at all. The simulation
+// itself is pure brightness (0..1): a small persistent canvas holds
+// antialiased white strokes (native canvas path rendering handles the
+// antialiasing -- that's what was missing when this briefly became a hand-
+// rolled hard-edged Bresenham grid and looked jagged instead of like a nice
+// phosphor trail) with a multiplicative decay fade between frames. Color is
+// applied exactly once, as a cheap post-process: each frame we read that
+// small canvas's alpha channel as brightness and linearly interpolate
+// between gradientLow (brightness 0) and gradientHigh (brightness 1) to
+// build the real, displayed pixels -- a gradient LOOKUP, not a color
+// carried through the whole simulation. resolutionScale is a multiplier on
+// the grid's native-at-1.00-zoom pixel size; scale zooms into the plotted
+// X/Y data itself (unrelated to color).
+const nodeGraphPhosphorGrid2dSettingsDefaults = Object.freeze({
+  decay: 0.12,
+  dot1Brightness: 0.92,
+  dot1Enabled: true,
+  gradientHigh: "#ffffff",
+  gradientLow: "#000000",
+  resolutionScale: 1,
   scale: 1,
 });
 
@@ -2441,16 +2422,6 @@ function normalizeNodeGraphZeroDBurnSettings(settings = {}) {
     dot1Color: normalizeNodeGraphTraceDisplayColor(source.dot1Color ?? source.color, defaults.dot1Color),
     dot1Enabled: source.dot1Enabled !== false,
     dot1Size: normalizeNodeGraphTraceDisplayNumber(source.dot1Size, defaults.dot1Size, 0, 1),
-    dot2LineThickness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2LineThickness ?? source.dot2Blur,
-      defaults.dot2LineThickness,
-      0,
-      1,
-    ),
-    dot2Brightness: normalizeNodeGraphTraceDisplayNumber(source.dot2Brightness, defaults.dot2Brightness, 0, 2),
-    dot2Color: normalizeNodeGraphTraceDisplayColor(source.dot2Color, defaults.dot2Color),
-    dot2Enabled: source.dot2Enabled !== false,
-    dot2Size: normalizeNodeGraphTraceDisplayNumber(source.dot2Size, defaults.dot2Size, 0, 1),
     lineThickness: normalizeNodeGraphTraceDisplayNumber(
       source.lineThickness ?? source.dot1Blur,
       defaults.lineThickness,
@@ -2477,26 +2448,6 @@ function normalizeNodeGraphTraceDisplaySettings(settings = {}) {
     dot1Size: normalizeNodeGraphTraceDisplayNumber(
       source.dot1Size,
       defaults.dot1Size,
-      0,
-      1,
-    ),
-    dot2Brightness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2Brightness,
-      defaults.dot2Brightness,
-      0,
-      Infinity,
-    ),
-    dot2Color: normalizeNodeGraphTraceDisplayColor(source.dot2Color, defaults.dot2Color),
-    dot2Enabled: source.dot2Enabled !== false,
-    dot2Size: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2Size,
-      defaults.dot2Size,
-      0,
-      1,
-    ),
-    dot2LineThickness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2LineThickness,
-      defaults.dot2LineThickness,
       0,
       1,
     ),
@@ -2527,21 +2478,6 @@ function normalizeNodeGraphValueOscilloscopeSettings(settings = {}) {
     decay: normalizeNodeGraphTraceDisplayNumber(source.decay, defaults.decay, 0, 1),
     dot1Enabled: source.dot1Enabled !== false,
     dot1Size: normalizeNodeGraphTraceDisplayNumber(source.dot1Size, defaults.dot1Size, 0, 1),
-    dot2Brightness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2Brightness,
-      defaults.dot2Brightness,
-      0,
-      Infinity,
-    ),
-    dot2Color: normalizeNodeGraphTraceDisplayColor(source.dot2Color, defaults.dot2Color),
-    dot2Enabled: source.dot2Enabled !== false,
-    dot2LineThickness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2LineThickness,
-      defaults.dot2LineThickness,
-      0,
-      1,
-    ),
-    dot2Size: normalizeNodeGraphTraceDisplayNumber(source.dot2Size, defaults.dot2Size, 0, 1),
     lineLength: normalizeNodeGraphTraceDisplayNumber(source.lineLength, defaults.lineLength, 0, 1),
     lineThickness: normalizeNodeGraphTraceDisplayNumber(source.lineThickness, defaults.lineThickness, 0, 1),
   };
@@ -2577,16 +2513,6 @@ function normalizeNodeGraphScope2dSettings(settings = {}) {
     dot1Color: normalizeNodeGraphTraceDisplayColor(source.dot1Color ?? source.color, defaults.dot1Color),
     dot1Enabled: source.dot1Enabled !== false,
     dot1Size: normalizeNodeGraphTraceDisplayNumber(source.dot1Size, defaults.dot1Size, 0, 1),
-    dot2Brightness: normalizeNodeGraphTraceDisplayNumber(source.dot2Brightness, defaults.dot2Brightness, 0, Infinity),
-    dot2Color: normalizeNodeGraphTraceDisplayColor(source.dot2Color, defaults.dot2Color),
-    dot2Enabled: source.dot2Enabled !== false,
-    dot2Size: normalizeNodeGraphTraceDisplayNumber(source.dot2Size, defaults.dot2Size, 0, 1),
-    dot2LineThickness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2LineThickness ?? source.dot2Blur,
-      defaults.dot2LineThickness,
-      0,
-      1,
-    ),
     lineThickness: normalizeNodeGraphTraceDisplayNumber(
       source.lineThickness ?? source.dot1Blur,
       defaults.lineThickness,
@@ -2609,16 +2535,6 @@ function normalizeNodeGraphScope2dTraceSettings(settings = {}) {
     dot1Color: normalizeNodeGraphTraceDisplayColor(source.dot1Color ?? source.color, defaults.dot1Color),
     dot1Enabled: source.dot1Enabled !== false,
     dot1Size: normalizeNodeGraphTraceDisplayNumber(source.dot1Size, defaults.dot1Size, 0, 1),
-    dot2Brightness: normalizeNodeGraphTraceDisplayNumber(source.dot2Brightness, defaults.dot2Brightness, 0, Infinity),
-    dot2Color: normalizeNodeGraphTraceDisplayColor(source.dot2Color, defaults.dot2Color),
-    dot2Enabled: source.dot2Enabled !== false,
-    dot2Size: normalizeNodeGraphTraceDisplayNumber(source.dot2Size, defaults.dot2Size, 0, 1),
-    dot2LineThickness: normalizeNodeGraphTraceDisplayNumber(
-      source.dot2LineThickness ?? source.dot2Blur,
-      defaults.dot2LineThickness,
-      0,
-      1,
-    ),
     historySeconds: normalizeNodeGraphTraceDisplayZoomSeconds(
       source.historySeconds ?? source.history,
       defaults.historySeconds,
@@ -2628,6 +2544,49 @@ function normalizeNodeGraphScope2dTraceSettings(settings = {}) {
       defaults.lineThickness,
       0,
       1,
+    ),
+    scale: normalizeNodeGraphTraceDisplayNumber(source.scale, defaults.scale, 0, Infinity),
+  };
+}
+
+function normalizeNodeGraphStereoScopeSettings(settings = {}) {
+  const source = settings && typeof settings === "object" ? settings : {};
+  const defaults = nodeGraphStereoScopeSettingsDefaults;
+  return {
+    dot1Brightness: normalizeNodeGraphTraceDisplayNumber(
+      source.dot1Brightness ?? source.brightness,
+      defaults.dot1Brightness,
+      0,
+      Infinity,
+    ),
+    dot1Color: normalizeNodeGraphTraceDisplayColor(source.dot1Color ?? source.color, defaults.dot1Color),
+    dot1Enabled: source.dot1Enabled !== false,
+    dot1Size: normalizeNodeGraphTraceDisplayNumber(source.dot1Size, defaults.dot1Size, 0, 1),
+    hueShift: normalizeNodeGraphTraceDisplayNumber(source.hueShift, defaults.hueShift, -180, 180),
+    lineThickness: normalizeNodeGraphTraceDisplayNumber(source.lineThickness, defaults.lineThickness, 0, 1),
+    rightColor: normalizeNodeGraphTraceDisplayColor(source.rightColor, defaults.rightColor),
+  };
+}
+
+function normalizeNodeGraphPhosphorGrid2dSettings(settings = {}) {
+  const source = settings && typeof settings === "object" ? settings : {};
+  const defaults = nodeGraphPhosphorGrid2dSettingsDefaults;
+  return {
+    decay: normalizeNodeGraphTraceDisplayNumber(source.decay, defaults.decay, 0, 1),
+    dot1Brightness: normalizeNodeGraphTraceDisplayNumber(
+      source.dot1Brightness ?? source.brightness,
+      defaults.dot1Brightness,
+      0,
+      Infinity,
+    ),
+    dot1Enabled: source.dot1Enabled !== false,
+    gradientHigh: normalizeNodeGraphTraceDisplayColor(source.gradientHigh, defaults.gradientHigh),
+    gradientLow: normalizeNodeGraphTraceDisplayColor(source.gradientLow, defaults.gradientLow),
+    resolutionScale: normalizeNodeGraphTraceDisplayNumber(
+      source.resolutionScale,
+      defaults.resolutionScale,
+      0.05,
+      4,
     ),
     scale: normalizeNodeGraphTraceDisplayNumber(source.scale, defaults.scale, 0, Infinity),
   };
@@ -2645,9 +2604,20 @@ function nodeGraphTraceDisplaySettingsForNode(node) {
     return normalizeNodeGraphTraceDisplaySettings();
   }
   const settingsSchema = nodeGraphModuleDisplaySettingsSchemaForNode(node);
-  return settingsSchema === "value"
-    ? normalizeNodeGraphValueOscilloscopeSettings(node.traceDisplaySettings)
-    : normalizeNodeGraphTraceDisplaySettings(node.traceDisplaySettings);
+  if (settingsSchema === "value") {
+    return normalizeNodeGraphValueOscilloscopeSettings(node.traceDisplaySettings);
+  }
+  if (settingsSchema === "stereoScope") {
+    return normalizeNodeGraphStereoScopeSettings(node.traceDisplaySettings);
+  }
+  return normalizeNodeGraphTraceDisplaySettings(node.traceDisplaySettings);
+}
+
+function nodeGraphStereoScopeSettingsForNode(node) {
+  if (!node) {
+    return normalizeNodeGraphStereoScopeSettings();
+  }
+  return normalizeNodeGraphStereoScopeSettings(node.traceDisplaySettings);
 }
 
 function nodeGraphLineBurnSettingsForNode(node) {
@@ -2669,6 +2639,13 @@ function nodeGraphScope2dSettingsForNode(node) {
     return normalizeNodeGraphScope2dSettings();
   }
   return normalizeNodeGraphScope2dSettings(node.traceDisplaySettings);
+}
+
+function nodeGraphPhosphorGrid2dSettingsForNode(node) {
+  if (!node) {
+    return normalizeNodeGraphPhosphorGrid2dSettings();
+  }
+  return normalizeNodeGraphPhosphorGrid2dSettings(node.traceDisplaySettings);
 }
 
 function nodeGraphScope2dTraceSettingsForNode(node) {
@@ -2694,7 +2671,7 @@ function nodeGraphTraceDisplaySettingsEditingTraceDefaults() {
   return nodeGraphModuleDisplaySettingsSchemaForNode(node) === "trace";
 }
 
-const nodeGraphDisplayModeRenderers = Object.freeze(["trace", "clock", "dot", "value", "lineBurn", "scope2d", "scope2dTrace", "numberReadout"]);
+const nodeGraphDisplayModeRenderers = Object.freeze(["trace", "clock", "dot", "value", "lineBurn", "scope2d", "scope2dTrace", "numberReadout", "stereoScope", "phosphorGrid2d"]);
 const nodeGraphDisplayModeSignalKinds = Object.freeze(["scalar", "xy", "buffer"]);
 
 function nodeGraphDisplayModeSettingsSchemaForRenderer(renderer) {
@@ -2869,7 +2846,7 @@ function nodeGraphModuleDisplayTypeForSlot(slot) {
 }
 
 function nodeGraphModuleScopeSlotUsesWiredInputs(slot) {
-  return ["traceDisplay", "dotOscilloscope", "valueOscilloscope", "lineBurnOscilloscope", "scope2d", "scope2dTrace", "visualOscilloscope", "numberReadout"].includes(slot?.type);
+  return ["traceDisplay", "dotOscilloscope", "valueOscilloscope", "lineBurnOscilloscope", "scope2d", "scope2dTrace", "visualOscilloscope", "numberReadout", "stereoScope", "phosphorGrid2d"].includes(slot?.type);
 }
 
 function nodeGraphModuleDisplaySourceForSlot(slot) {
@@ -3286,6 +3263,13 @@ function nodeGraphModuleScopeDisplayBuffer(slot, capturedBuffer = null) {
     buffer = nodeGraphModuleScopeCapturedScope2dBuffer(slot, source
       ? { xPort: source.x, yPort: source.y }
       : {}) || capturedBuffer;
+  } else if (renderer === "phosphorGrid2d") {
+    const source = nodeGraphModuleScopeSlotUsesWiredInputs(slot)
+      ? null
+      : nodeGraphModuleDisplaySourceForSlot(slot);
+    buffer = nodeGraphModuleScopeCapturedScope2dBuffer(slot, source
+      ? { xPort: source.x, yPort: source.y }
+      : {}) || capturedBuffer;
   } else if (slot?.type === "valueOscilloscope") {
     buffer = capturedBuffer;
   } else if (slot?.type === "numberReadout") {
@@ -3307,6 +3291,11 @@ function nodeGraphModuleScopeDisplayBuffer(slot, capturedBuffer = null) {
       capturedBuffer,
       nodeGraphTraceDisplaySettingsForSlot(slot),
     );
+  } else if (renderer === "stereoScope") {
+    // Stereo Scope has no Mono port -- its "primary" buffer is just the Left
+    // channel so the generic non-empty-buffer guard in the trace-display
+    // draw path passes; the actual draw re-fetches Left AND Right.
+    buffer = nodeGraphOutputStereoTraceBuffers(slot?.nodeId)?.left || capturedBuffer;
   } else {
     buffer = nodeGraphModuleScopeOfflineClockBlinkBuffer(slot, capturedBuffer) ||
       nodeGraphModuleScopeOfflineGainAnalyzerBuffer(slot) ||
@@ -3337,18 +3326,17 @@ const nodeGraphTraceDisplaySettingFields = Object.freeze([
   ["dot1Size", "Dot 1 size"],
   ["lineThickness", "Dot 1 blur"],
   ["dot1Brightness", "Dot 1 light"],
-  ["dot2Size", "Dot 2 size"],
-  ["dot2LineThickness", "Dot 2 blur"],
-  ["dot2Brightness", "Dot 2 light"],
   ["lineLength", "Line length"],
   ["capSize", "Cap size"],
   ["capLength", "Cap length"],
+  ["hueShift", "Hue Shift"],
+  ["resolutionScale", "Resolution Scale"],
 ]);
 
 const nodeGraphTraceDisplaySettingControlKeys = Object.freeze({
   fields: nodeGraphTraceDisplaySettingFields.map(([key]) => key),
-  colors: ["dot1Color", "dot2Color"],
-  toggles: ["sourceSync", "bipolarBrightness", "dot1Enabled", "dot2Enabled", "capEnabled"],
+  colors: ["dot1Color", "rightColor", "gradientLow", "gradientHigh"],
+  toggles: ["sourceSync", "bipolarBrightness", "dot1Enabled", "capEnabled"],
   choices: [],
 });
 
@@ -3359,12 +3347,9 @@ const nodeGraphTraceDisplayActiveControlsByType = Object.freeze({
       "dot1Size",
       "lineThickness",
       "dot1Brightness",
-      "dot2Size",
-      "dot2LineThickness",
-      "dot2Brightness",
     ]),
-    colors: Object.freeze(["dot1Color", "dot2Color"]),
-    toggles: Object.freeze(["sourceSync", "skipDiscontinuities", "dot1Enabled", "dot2Enabled"]),
+    colors: Object.freeze(["dot1Color"]),
+    toggles: Object.freeze(["sourceSync", "skipDiscontinuities", "dot1Enabled"]),
     choices: Object.freeze([]),
   }),
   dot: Object.freeze({
@@ -3372,12 +3357,9 @@ const nodeGraphTraceDisplayActiveControlsByType = Object.freeze({
       "dot1Size",
       "lineThickness",
       "dot1Brightness",
-      "dot2Size",
-      "dot2LineThickness",
-      "dot2Brightness",
     ]),
-    colors: Object.freeze(["dot1Color", "dot2Color"]),
-    toggles: Object.freeze(["bipolarBrightness", "dot1Enabled", "dot2Enabled"]),
+    colors: Object.freeze(["dot1Color"]),
+    toggles: Object.freeze(["bipolarBrightness", "dot1Enabled"]),
     choices: Object.freeze([]),
   }),
   lineBurn: Object.freeze({
@@ -3401,14 +3383,11 @@ const nodeGraphTraceDisplayActiveControlsByType = Object.freeze({
       "dot1Size",
       "lineThickness",
       "dot1Brightness",
-      "dot2Size",
-      "dot2LineThickness",
-      "dot2Brightness",
       "capSize",
       "capLength",
     ]),
-    colors: Object.freeze(["dot1Color", "dot2Color"]),
-    toggles: Object.freeze(["dot1Enabled", "dot2Enabled", "capEnabled"]),
+    colors: Object.freeze(["dot1Color"]),
+    toggles: Object.freeze(["dot1Enabled", "capEnabled"]),
     choices: Object.freeze([]),
   }),
   scope2d: Object.freeze({
@@ -3418,12 +3397,9 @@ const nodeGraphTraceDisplayActiveControlsByType = Object.freeze({
       "scale",
       "dot1Size",
       "dot1Brightness",
-      "dot2Size",
-      "dot2LineThickness",
-      "dot2Brightness",
     ]),
-    colors: Object.freeze(["dot1Color", "dot2Color"]),
-    toggles: Object.freeze(["dot1Enabled", "dot2Enabled"]),
+    colors: Object.freeze(["dot1Color"]),
+    toggles: Object.freeze(["dot1Enabled"]),
     choices: Object.freeze([]),
   }),
   scope2dTrace: Object.freeze({
@@ -3433,18 +3409,37 @@ const nodeGraphTraceDisplayActiveControlsByType = Object.freeze({
       "dot1Size",
       "lineThickness",
       "dot1Brightness",
-      "dot2Size",
-      "dot2LineThickness",
-      "dot2Brightness",
     ]),
-    colors: Object.freeze(["dot1Color", "dot2Color"]),
-    toggles: Object.freeze(["dot1Enabled", "dot2Enabled"]),
+    colors: Object.freeze(["dot1Color"]),
+    toggles: Object.freeze(["dot1Enabled"]),
     choices: Object.freeze([]),
   }),
   numberReadout: Object.freeze({
     fields: Object.freeze(["decimals", "dot1Brightness"]),
     colors: Object.freeze(["dot1Color"]),
     toggles: Object.freeze([]),
+    choices: Object.freeze([]),
+  }),
+  stereoScope: Object.freeze({
+    fields: Object.freeze([
+      "dot1Size",
+      "lineThickness",
+      "dot1Brightness",
+      "hueShift",
+    ]),
+    colors: Object.freeze(["dot1Color", "rightColor"]),
+    toggles: Object.freeze(["dot1Enabled"]),
+    choices: Object.freeze([]),
+  }),
+  phosphorGrid2d: Object.freeze({
+    fields: Object.freeze([
+      "decay",
+      "scale",
+      "dot1Brightness",
+      "resolutionScale",
+    ]),
+    colors: Object.freeze(["gradientLow", "gradientHigh"]),
+    toggles: Object.freeze(["dot1Enabled"]),
     choices: Object.freeze([]),
   }),
 });
@@ -3465,15 +3460,9 @@ const nodeGraphTraceDisplaySectionControls = Object.freeze({
     choices: Object.freeze([]),
   }),
   dot1: Object.freeze({
-    fields: Object.freeze(["dot1Size", "lineThickness", "dot1Brightness"]),
-    colors: Object.freeze(["dot1Color"]),
+    fields: Object.freeze(["dot1Size", "lineThickness", "dot1Brightness", "hueShift"]),
+    colors: Object.freeze(["dot1Color", "rightColor"]),
     toggles: Object.freeze(["bipolarBrightness", "dot1Enabled"]),
-    choices: Object.freeze([]),
-  }),
-  dot2: Object.freeze({
-    fields: Object.freeze(["dot2Size", "dot2LineThickness", "dot2Brightness"]),
-    colors: Object.freeze(["dot2Color"]),
-    toggles: Object.freeze(["dot2Enabled"]),
     choices: Object.freeze([]),
   }),
   trace: Object.freeze({
@@ -3599,6 +3588,22 @@ function nodeGraphTraceDisplaySettingsElement() {
             <button type="button" data-trace-display-step-target="scale" data-trace-display-step-direction="1">+</button>
           </span>
         </label>
+        <label class="node-trace-display-grid-size-row">
+          <span>Resolution Scale</span>
+          <span class="metadata-stepper-control">
+            <button type="button" data-trace-display-step-target="resolutionScale" data-trace-display-step-direction="-1">-</button>
+            <input id="nodeTraceDisplayResolutionScale" type="text" inputmode="decimal" data-trace-display-field="resolutionScale">
+            <button type="button" data-trace-display-step-target="resolutionScale" data-trace-display-step-direction="1">+</button>
+          </span>
+        </label>
+        <label class="node-trace-display-gradient-low-row">
+          <span>Gradient Low</span>
+          <input id="nodeTraceDisplayGradientLow" type="color" data-trace-display-color="gradientLow" aria-label="Phosphor gradient low (brightness 0) color">
+        </label>
+        <label class="node-trace-display-gradient-high-row">
+          <span>Gradient High</span>
+          <input id="nodeTraceDisplayGradientHigh" type="color" data-trace-display-color="gradientHigh" aria-label="Phosphor gradient high (brightness 1) color">
+        </label>
         <label class="node-trace-display-trace-thickness-row">
           <span>Zoom (s)</span>
           <span class="metadata-stepper-control">
@@ -3648,7 +3653,7 @@ function nodeGraphTraceDisplaySettingsElement() {
         </label>
       </div>
       <div class="metadata-section-title node-trace-display-dot1-title">
-        <span>Dot 1</span>
+        <span id="nodeTraceDisplayDot1TitleLabel">Dot 1</span>
         <input
           id="nodeTraceDisplayDot1Enabled"
           type="checkbox"
@@ -3688,43 +3693,17 @@ function nodeGraphTraceDisplaySettingsElement() {
           <span>Color</span>
           <input id="nodeTraceDisplayColor" type="color" data-trace-display-color="dot1Color" aria-label="Dot 1 color">
         </label>
-      </div>
-      <div class="metadata-section-title node-trace-display-dot2-title">
-        <span>Dot 2</span>
-        <input
-          id="nodeTraceDisplayDot2Enabled"
-          type="checkbox"
-          aria-label="Dot 2 on"
-          data-trace-display-toggle="dot2Enabled">
-      </div>
-      <div class="metadata-field-section node-trace-display-dot2-section">
-        <label>
-          <span>Brightness</span>
-          <span class="metadata-stepper-control">
-            <button type="button" data-trace-display-step-target="dot2Brightness" data-trace-display-step-direction="-1">-</button>
-            <input id="nodeTraceDisplayDot2Brightness" type="text" inputmode="decimal" data-trace-display-field="dot2Brightness">
-            <button type="button" data-trace-display-step-target="dot2Brightness" data-trace-display-step-direction="1">+</button>
-          </span>
+        <label class="node-trace-display-stereo-right-color-row">
+          <span>Right color</span>
+          <input id="nodeTraceDisplayRightColor" type="color" data-trace-display-color="rightColor" aria-label="Right channel color">
         </label>
-        <label class="node-trace-display-dot2-line-thickness-row">
-          <span>Blur</span>
+        <label class="node-trace-display-stereo-hue-shift-row">
+          <span>Hue Shift</span>
           <span class="metadata-stepper-control">
-            <button type="button" data-trace-display-step-target="dot2LineThickness" data-trace-display-step-direction="-1">-</button>
-            <input id="nodeTraceDisplayDot2LineThickness" type="text" inputmode="decimal" data-trace-display-field="dot2LineThickness">
-            <button type="button" data-trace-display-step-target="dot2LineThickness" data-trace-display-step-direction="1">+</button>
+            <button type="button" data-trace-display-step-target="hueShift" data-trace-display-step-direction="-1">-</button>
+            <input id="nodeTraceDisplayHueShift" type="text" inputmode="decimal" data-trace-display-field="hueShift">
+            <button type="button" data-trace-display-step-target="hueShift" data-trace-display-step-direction="1">+</button>
           </span>
-        </label>
-        <label>
-          <span>Size</span>
-          <span class="metadata-stepper-control">
-            <button type="button" data-trace-display-step-target="dot2Size" data-trace-display-step-direction="-1">-</button>
-            <input id="nodeTraceDisplayDot2Size" type="text" inputmode="decimal" data-trace-display-field="dot2Size">
-            <button type="button" data-trace-display-step-target="dot2Size" data-trace-display-step-direction="1">+</button>
-          </span>
-        </label>
-        <label>
-          <span>Color</span>
-          <input id="nodeTraceDisplayDot2Color" type="color" data-trace-display-color="dot2Color" aria-label="Dot 2 color">
         </label>
       </div>
       <div class="metadata-section-title node-trace-display-caps-title">Caps</div>
@@ -3771,9 +3750,6 @@ function applyNodeGraphTraceDisplaySettingsTooltips(popover) {
   const fieldKeys = {
     dot1Brightness: "traceDisplaySettings.brightness",
     dot1Size: "traceDisplaySettings.dot1Size",
-    dot2Brightness: "traceDisplaySettings.dot2Brightness",
-    dot2Size: "traceDisplaySettings.dot2Size",
-    dot2LineThickness: "traceDisplaySettings.dot2LineThickness",
     burn: "traceDisplaySettings.burn",
     decay: "traceDisplaySettings.decay",
     zoomSeconds: "traceDisplaySettings.zoomSeconds",
@@ -3783,6 +3759,8 @@ function applyNodeGraphTraceDisplaySettingsTooltips(popover) {
     lineLength: "traceDisplaySettings.lineLength",
     capSize: "traceDisplaySettings.capSize",
     capLength: "traceDisplaySettings.capLength",
+    hueShift: "traceDisplaySettings.hueShift",
+    resolutionScale: "traceDisplaySettings.resolutionScale",
   };
   for (const [field, key] of Object.entries(fieldKeys)) {
     for (const element of popover.querySelectorAll(`[data-trace-display-field="${field}"], [data-trace-display-step-target="${field}"]`)) {
@@ -3791,7 +3769,9 @@ function applyNodeGraphTraceDisplaySettingsTooltips(popover) {
   }
   const colorKeys = {
     dot1Color: "traceDisplaySettings.color",
-    dot2Color: "traceDisplaySettings.dot2Color",
+    rightColor: "traceDisplaySettings.rightColor",
+    gradientLow: "traceDisplaySettings.gradientLow",
+    gradientHigh: "traceDisplaySettings.gradientHigh",
   };
   for (const [field, key] of Object.entries(colorKeys)) {
     popover.querySelector(`[data-trace-display-color="${field}"]`)?.setAttribute("data-tooltip-key", key);
@@ -3799,7 +3779,6 @@ function applyNodeGraphTraceDisplaySettingsTooltips(popover) {
   const toggleKeys = {
     bipolarBrightness: "traceDisplaySettings.bipolarBrightness",
     dot1Enabled: "traceDisplaySettings.dot1Enabled",
-    dot2Enabled: "traceDisplaySettings.dot2Enabled",
     capEnabled: "traceDisplaySettings.capEnabled",
     sourceSync: "traceDisplaySettings.sourceSync",
   };
@@ -3929,9 +3908,12 @@ function setNodeGraphTraceDisplaySettingsFormType(node = null) {
               ? "Readout"
               : "Trace";
   }
+  const dot1TitleLabel = popover.querySelector("#nodeTraceDisplayDot1TitleLabel");
+  if (dot1TitleLabel) {
+    dot1TitleLabel.textContent = formType === "stereoScope" ? "Left" : "Dot 1";
+  }
   setNodeGraphTraceDisplaySectionVisible(popover, "value", nodeGraphTraceDisplaySectionHasActiveControls("value", formType));
   setNodeGraphTraceDisplaySectionVisible(popover, "dot1", nodeGraphTraceDisplaySectionHasActiveControls("dot1", formType));
-  setNodeGraphTraceDisplaySectionVisible(popover, "dot2", nodeGraphTraceDisplaySectionHasActiveControls("dot2", formType));
   setNodeGraphTraceDisplaySectionVisible(popover, "caps", nodeGraphTraceDisplaySectionHasActiveControls("caps", formType));
 }
 
@@ -3966,6 +3948,12 @@ function nodeGraphDisplaySettingsDefaultsForFormType(type = nodeGraphTraceDispla
   if (type === "numberReadout") {
     return normalizeNodeGraphNumberReadoutSettings(nodeGraphNumberReadoutSettingsDefaults);
   }
+  if (type === "stereoScope") {
+    return normalizeNodeGraphStereoScopeSettings(nodeGraphStereoScopeSettingsDefaults);
+  }
+  if (type === "phosphorGrid2d") {
+    return normalizeNodeGraphPhosphorGrid2dSettings(nodeGraphPhosphorGrid2dSettingsDefaults);
+  }
   return normalizeNodeGraphTraceDisplaySettings(nodeGraphTraceDisplaySettingsDefaults);
 }
 
@@ -3991,6 +3979,12 @@ function normalizeNodeGraphDisplaySettingsForFormType(settings, type = nodeGraph
   }
   if (type === "numberReadout") {
     return normalizeNodeGraphNumberReadoutSettings(settings);
+  }
+  if (type === "stereoScope") {
+    return normalizeNodeGraphStereoScopeSettings(settings);
+  }
+  if (type === "phosphorGrid2d") {
+    return normalizeNodeGraphPhosphorGrid2dSettings(settings);
   }
   return normalizeNodeGraphTraceDisplaySettings(settings);
 }
@@ -4060,6 +4054,12 @@ function nodeGraphTraceDisplayCurrentSettingsForFormType(formType = nodeGraphTra
   }
   if (settingsSchema === "numberReadout") {
     return normalizeNodeGraphNumberReadoutSettings(node.traceDisplaySettings);
+  }
+  if (settingsSchema === "stereoScope") {
+    return normalizeNodeGraphStereoScopeSettings(node.traceDisplaySettings);
+  }
+  if (settingsSchema === "phosphorGrid2d") {
+    return normalizeNodeGraphPhosphorGrid2dSettings(node.traceDisplaySettings);
   }
   return nodeGraphGlobalTraceSettings();
 }
@@ -4166,23 +4166,26 @@ function nodeGraphTraceDisplayStepperQuantum(input) {
   if (["cycles", "decimals"].includes(input.dataset?.traceDisplayField)) {
     return 1;
   }
+  if (input.dataset?.traceDisplayField === "hueShift") {
+    return 5;
+  }
   return 0.1;
 }
 
 function nodeGraphTraceDisplaySizeControlField(key) {
-  return ["dot1Size", "dot2Size", "capSize"].includes(key);
+  return ["dot1Size", "capSize"].includes(key);
 }
 
 function nodeGraphTraceDisplaySensitiveControlField(key) {
   return nodeGraphTraceDisplaySizeControlField(key) ||
     key === "historySeconds" ||
-    ["dot1Brightness", "dot2Brightness"].includes(key);
+    key === "dot1Brightness";
 }
 
 const nodeGraphTraceDisplaySensitiveControlExponent = 3;
 
 function nodeGraphTraceDisplaySensitiveControlMax(key) {
-  return ["dot1Brightness", "dot2Brightness"].includes(key) ? 2 : 1;
+  return key === "dot1Brightness" ? 2 : 1;
 }
 
 function nodeGraphTraceDisplaySizeToControlValue(value, max = 1) {
@@ -4242,9 +4245,6 @@ const nodeGraphTraceDisplaySharedValueClamps = Object.freeze({
   decimals: (value) => Math.max(0, Math.min(8, Math.round(Number(value) || 0))),
   dot1Brightness: nodeGraphTraceDisplayClampBrightness,
   dot1Size: nodeGraphTraceDisplayClampUnit,
-  dot2Brightness: nodeGraphTraceDisplayClampBrightness,
-  dot2LineThickness: nodeGraphTraceDisplayClampNonNegative,
-  dot2Size: nodeGraphTraceDisplayClampUnit,
   historySeconds: nodeGraphTraceDisplayClampNonNegative,
   lineLength: nodeGraphTraceDisplayClampUnit,
   lineThickness: nodeGraphTraceDisplayClampNonNegative,
@@ -4258,15 +4258,12 @@ const nodeGraphTraceDisplaySharedValueClamps = Object.freeze({
 const nodeGraphTraceDisplayFormTypeValueClampOverrides = Object.freeze({
   dot: Object.freeze({
     lineThickness: nodeGraphTraceDisplayClampUnit,
-    dot2LineThickness: nodeGraphTraceDisplayClampUnit,
   }),
   scope2d: Object.freeze({
     lineThickness: nodeGraphTraceDisplayClampUnit,
-    dot2LineThickness: nodeGraphTraceDisplayClampUnit,
   }),
   scope2dTrace: Object.freeze({
     lineThickness: nodeGraphTraceDisplayClampUnit,
-    dot2LineThickness: nodeGraphTraceDisplayClampUnit,
   }),
 });
 
@@ -4521,6 +4518,14 @@ function assignNodeGraphTypedDisplaySettingsToNode(node, displayType, settings) 
   }
   if (displayType === "scope2dTrace") {
     node.traceDisplaySettings = normalizeNodeGraphScope2dTraceSettings(settings);
+    return node.traceDisplaySettings;
+  }
+  if (displayType === "stereoScope") {
+    node.traceDisplaySettings = normalizeNodeGraphStereoScopeSettings(settings);
+    return node.traceDisplaySettings;
+  }
+  if (displayType === "phosphorGrid2d") {
+    node.traceDisplaySettings = normalizeNodeGraphPhosphorGrid2dSettings(settings);
     return node.traceDisplaySettings;
   }
   node.traceDisplaySettings = normalizeNodeGraphTraceDisplaySettings(settings);
@@ -5088,7 +5093,7 @@ function nodeGraphScopeContiguousSampleCount(buffer) {
 }
 
 function nodeGraphModuleScopeCapturedScope2dBuffer(slot, options = {}) {
-  if (!["scope2d", "scope2dTrace"].includes(nodeGraphModuleDisplayRendererForSlot(slot))) {
+  if (!["scope2d", "scope2dTrace", "phosphorGrid2d"].includes(nodeGraphModuleDisplayRendererForSlot(slot))) {
     return null;
   }
   const xPort = String(options.xPort || "X").trim() || "X";
@@ -6247,31 +6252,20 @@ function nodeGraphModuleScopeTraceColors(slot) {
       nodeGraphModuleScopeShaderGlobalColor("dot1"),
     ),
   );
-  const haloBase = nodeGraphScopeHexColorToRgb(
-    nodeGraphModuleScopeShaderColor(
-      source,
-      "dot2",
-      nodeGraphModuleScopeShaderGlobalColor("dot2"),
-    ),
-  );
-  const halo = nodeGraphModuleScopeMixColor(haloBase, [0, 0, 0], 0.15);
   return {
     core,
-    halo,
   };
 }
 
 function nodeGraphModuleScopeHeatmapTraceColors() {
   return {
     core: [1, 1, 1],
-    halo: [0.42, 0.42, 0.42],
   };
 }
 
 function nodeGraphModuleScopeDotStyle(slot, buffer) {
   const source = nodeGraphModuleScopeShaderSourceForSlot(slot);
   const coreFallback = nodeGraphModuleScopeShaderGlobalColor("dot1");
-  const haloFallback = nodeGraphModuleScopeShaderGlobalColor("dot2");
   const coreSize = nodeGraphMvp?.moduleScopeDotCore1Enabled === false
     ? 0
     : nodeGraphModuleScopeShaderNumber(
@@ -6281,17 +6275,6 @@ function nodeGraphModuleScopeDotStyle(slot, buffer) {
       normalizeNodeGraphModuleScopeDotCoreSize(
         nodeGraphMvp?.moduleScopeDotCore1Size ?? nodeGraphModuleScopeDefaultDotCores.dot1.size,
         nodeGraphModuleScopeDefaultDotCores.dot1.size,
-      ),
-    );
-  const haloSize = nodeGraphMvp?.moduleScopeDotCore2Enabled === false
-    ? 0
-    : nodeGraphModuleScopeShaderNumber(
-      source,
-      "dot2",
-      "size",
-      normalizeNodeGraphModuleScopeDotCoreSize(
-        nodeGraphMvp?.moduleScopeDotCore2Size ?? nodeGraphModuleScopeDefaultDotCores.dot2.size,
-        nodeGraphModuleScopeDefaultDotCores.dot2.size,
       ),
     );
   const coreBrightness = nodeGraphMvp?.moduleScopeDotCore1Enabled === false
@@ -6305,32 +6288,12 @@ function nodeGraphModuleScopeDotStyle(slot, buffer) {
         nodeGraphModuleScopeDefaultDotCores.dot1.brightness,
       ),
     );
-  const haloBrightness = nodeGraphMvp?.moduleScopeDotCore2Enabled === false
-    ? 0
-    : nodeGraphModuleScopeShaderNumber(
-      source,
-      "dot2",
-      "brightness",
-      normalizeNodeGraphModuleScopeDotCoreBrightness(
-        nodeGraphMvp?.moduleScopeDotCore2Brightness ?? nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-        nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-      ),
-    );
   return {
     coreBrightness: clampNodeSliderValue(coreBrightness, 0, 40),
     coreColor: nodeGraphScopeHexColorToRgb(
       nodeGraphModuleScopeShaderColor(source, "dot1", coreFallback),
     ),
     coreSize: normalizeNodeGraphModuleScopeDotCoreSize(coreSize, nodeGraphModuleScopeDefaultDotCores.dot1.size),
-    haloBrightness: clampNodeSliderValue(haloBrightness, 0, 40),
-    haloColor: nodeGraphModuleScopeMixColor(
-      nodeGraphScopeHexColorToRgb(
-        nodeGraphModuleScopeShaderColor(source, "dot2", haloFallback),
-      ),
-      [0, 0, 0],
-      0.15,
-    ),
-    haloSize: normalizeNodeGraphModuleScopeDotCoreSize(haloSize, nodeGraphModuleScopeDefaultDotCores.dot2.size),
   };
 }
 
@@ -6464,9 +6427,6 @@ function nodeGraphTraceDisplayDrawSignature(slot, item, buffer, settings) {
     settings.lineThickness,
     settings.brightness,
     settings.color,
-    settings.dot2LineThickness,
-    settings.dot2Brightness,
-    settings.dot2Color,
     settings.sourceSync === false ? 0 : 1,
   ].join("|");
 }
@@ -6813,12 +6773,6 @@ function nodeGraphModuleScopeTraceEdgePaddingRatio(slot, rect) {
     activePasses.push({
       blur: clampNodeSliderValue(settings.lineThickness, 0, 1),
       size: clampNodeSliderValue(settings.dot1Size, 0, 1),
-    });
-  }
-  if (settings.dot2Enabled !== false && settings.dot2Brightness > 0) {
-    activePasses.push({
-      blur: clampNodeSliderValue(settings.dot2LineThickness, 0, 1),
-      size: clampNodeSliderValue(settings.dot2Size, 0, 1),
     });
   }
   const visualPadding = activePasses.reduce((largest, pass) => {
@@ -7411,10 +7365,6 @@ function nodeGraphModuleScopeDotTextureOptions(
   size = 64,
   core1ColorValue = nodeGraphModuleScopeDefaultDotCores.dot1.color,
   core1BlurValue = 0,
-  core2SizeValue = nodeGraphMvp?.moduleScopeDotCore2Size,
-  core2BrightnessValue = nodeGraphMvp?.moduleScopeDotCore2Brightness,
-  core2ColorValue = nodeGraphModuleScopeDefaultDotCores.dot2.color,
-  core2BlurValue = 0,
   lineThicknessValue = nodeGraphMvp?.moduleScopeLineThickness,
 ) {
   if (core1SizeValue && typeof core1SizeValue === "object" && !Array.isArray(core1SizeValue)) {
@@ -7425,10 +7375,6 @@ function nodeGraphModuleScopeDotTextureOptions(
     core1Brightness: core1BrightnessValue,
     core1Color: core1ColorValue,
     core1Size: core1SizeValue,
-    core2Blur: core2BlurValue,
-    core2Brightness: core2BrightnessValue,
-    core2Color: core2ColorValue,
-    core2Size: core2SizeValue,
     lineThickness: lineThicknessValue,
     size,
   };
@@ -7444,45 +7390,30 @@ function nodeGraphModuleScopeGeneratedDotTextureData(...args) {
       nodeGraphModuleScopeDefaultDotCores.dot1.color,
     ),
   );
-  const core2Size = normalizeNodeGraphModuleScopeDotCoreSize(options.core2Size, nodeGraphModuleScopeDefaultDotCores.dot2.size);
-  const core2Brightness = normalizeNodeGraphModuleScopeDotCoreBrightness(options.core2Brightness, nodeGraphModuleScopeDefaultDotCores.dot2.brightness);
-  const core2Color = nodeGraphScopeHexColorToRgb(
-    normalizeNodeGraphModuleScopeDotCoreColor(
-      options.core2Color ?? nodeGraphModuleScopeDefaultDotCores.dot2.color,
-      nodeGraphModuleScopeDefaultDotCores.dot2.color,
-    ),
-  );
   const core1Blur = normalizeNodeGraphModuleScopeDotBlur(options.core1Blur, 0);
-  const core2Blur = normalizeNodeGraphModuleScopeDotBlur(options.core2Blur, 0);
   const lineThickness = normalizeNodeGraphModuleScopeLineThickness(
     options.lineThickness ?? nodeGraphModuleScopeDefaultSettings.lineThickness,
   );
   const size = Math.max(1, Math.min(512, Math.round(Number(options.size) || 64)));
   const finalCore1Size = core1Size * lineThickness;
-  const finalCore2Size = core2Size * lineThickness;
   const pixels = new Uint8Array(size * size * 4);
   const center = (size - 1) * 0.5;
-  const dotDiameterPx = Math.max(1, core1Size, core2Size);
+  const dotDiameterPx = Math.max(1, core1Size);
   const core1Radius = clampNodeSliderValue(finalCore1Size * 0.5, 0.005, 20);
-  const core2Radius = clampNodeSliderValue(finalCore2Size * 0.5, 0.005, 20);
   const core1Falloff = 2.6 / Math.max(0.0001, core1Radius * core1Radius);
-  const core2Falloff = 1.15 / Math.max(0.0001, core2Radius * core2Radius);
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const dx = ((x - center) / center) * dotDiameterPx * 0.5;
       const dy = ((y - center) / center) * dotDiameterPx * 0.5;
       const distanceSquared = dx * dx + dy * dy;
       const core1Mask = nodeGraphModuleScopeDotBlurMask(distanceSquared, core1Radius, core1Blur);
-      const core2Mask = nodeGraphModuleScopeDotBlurMask(distanceSquared, core2Radius, core2Blur);
       const core1Energy = Math.exp(-distanceSquared * core1Falloff) * core1Brightness * core1Mask;
-      const core2Energy = Math.exp(-distanceSquared * core2Falloff) * core2Brightness * core2Mask;
-      const energy = clampNodeSliderValue(core1Energy + core2Energy, 0, 1);
-      const colorEnergy = Math.max(0.0001, core1Energy + core2Energy);
+      const energy = clampNodeSliderValue(core1Energy, 0, 1);
+      const colorEnergy = Math.max(0.0001, core1Energy);
       const core1Mix = core1Energy / colorEnergy;
-      const core2Mix = core2Energy / colorEnergy;
-      const red = clampNodeSliderValue(core1Color[0] * core1Mix + core2Color[0] * core2Mix, 0, 1);
-      const green = clampNodeSliderValue(core1Color[1] * core1Mix + core2Color[1] * core2Mix, 0, 1);
-      const blue = clampNodeSliderValue(core1Color[2] * core1Mix + core2Color[2] * core2Mix, 0, 1);
+      const red = clampNodeSliderValue(core1Color[0] * core1Mix, 0, 1);
+      const green = clampNodeSliderValue(core1Color[1] * core1Mix, 0, 1);
+      const blue = clampNodeSliderValue(core1Color[2] * core1Mix, 0, 1);
       const alpha = Math.round(energy * 255);
       const index = (y * size + x) * 4;
       pixels[index] = Math.round(red * 255);
@@ -7494,129 +7425,15 @@ function nodeGraphModuleScopeGeneratedDotTextureData(...args) {
   return pixels;
 }
 
-function nodeGraphModuleScopeGeneratedDotTexture(renderer) {
-  const state = nodeGraphModuleScopeState.traceImageTexture;
-  const core1Enabled = nodeGraphMvp?.moduleScopeDotCore1Enabled !== false;
-  const core1Size = normalizeNodeGraphModuleScopeDotCoreSize(
-    nodeGraphMvp?.moduleScopeDotCore1Size ?? nodeGraphModuleScopeDefaultDotCores.dot1.size,
-    nodeGraphModuleScopeDefaultDotCores.dot1.size,
-  );
-  const core1Brightness = normalizeNodeGraphModuleScopeDotCoreBrightness(
-    nodeGraphMvp?.moduleScopeDotCore1Brightness ?? nodeGraphModuleScopeDefaultDotCores.dot1.brightness,
-    nodeGraphModuleScopeDefaultDotCores.dot1.brightness,
-  );
-  const core1Color = normalizeNodeGraphModuleScopeDotCoreColor(
-    nodeGraphMvp?.moduleScopeDotCore1Color ?? nodeGraphModuleScopeDefaultDotCores.dot1.color,
-    nodeGraphModuleScopeDefaultDotCores.dot1.color,
-  );
-  const core2Enabled = nodeGraphMvp?.moduleScopeDotCore2Enabled !== false;
-  const core2Size = normalizeNodeGraphModuleScopeDotCoreSize(
-    nodeGraphMvp?.moduleScopeDotCore2Size ?? nodeGraphModuleScopeDefaultDotCores.dot2.size,
-    nodeGraphModuleScopeDefaultDotCores.dot2.size,
-  );
-  const core2Brightness = normalizeNodeGraphModuleScopeDotCoreBrightness(
-    nodeGraphMvp?.moduleScopeDotCore2Brightness ?? nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-    nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-  );
-  const core2Color = normalizeNodeGraphModuleScopeDotCoreColor(
-    nodeGraphMvp?.moduleScopeDotCore2Color ?? nodeGraphModuleScopeDefaultDotCores.dot2.color,
-    nodeGraphModuleScopeDefaultDotCores.dot2.color,
-  );
-  const lineThickness = normalizeNodeGraphModuleScopeLineThickness(
-    nodeGraphMvp?.moduleScopeLineThickness ?? nodeGraphModuleScopeDefaultSettings.lineThickness,
-  );
-  const core1Blur = 0;
-  const core2Blur = 0;
-  const key = `generated:${core1Enabled}:${core1Size.toFixed(3)}:${core1Brightness.toFixed(3)}:${core1Color}:${core1Blur.toFixed(3)}:${core2Enabled}:${core2Size.toFixed(3)}:${core2Brightness.toFixed(3)}:${core2Color}:${core2Blur.toFixed(3)}:${lineThickness.toFixed(3)}`;
-  if (state.generatedKey === key && state.texture) {
-    return state.texture;
-  }
-  const { gl } = renderer;
-  if (!state.texture) {
-    state.texture = gl.createTexture();
-  }
-  state.dataUrl = "";
-  state.generatedKey = key;
-  state.image = null;
-  gl.bindTexture(gl.TEXTURE_2D, state.texture);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.RGBA,
-    64,
-    64,
-    0,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    nodeGraphModuleScopeGeneratedDotTextureData({
-      core1Blur,
-      core1Brightness: core1Enabled ? core1Brightness : 0,
-      core1Color,
-      core1Size,
-      core2Blur,
-      core2Brightness: core2Enabled ? core2Brightness : 0,
-      core2Color,
-      core2Size,
-      lineThickness,
-      size: 64,
-    }),
-  );
-  return state.texture;
-}
-
-function nodeGraphModuleScopeTraceImageTexture(renderer) {
-  const dataUrl = typeof nodeGraphTraceImageDataUrl === "function" ? nodeGraphTraceImageDataUrl() : "";
-  const state = nodeGraphModuleScopeState.traceImageTexture;
-  if (!dataUrl) {
-    return nodeGraphModuleScopeGeneratedDotTexture(renderer);
-  }
-  const { gl } = renderer;
-  state.generatedKey = "";
-  if (state.dataUrl === dataUrl && state.texture && state.image?.complete) {
-    return state.texture;
-  }
-  if (state.dataUrl !== dataUrl) {
-    state.dataUrl = dataUrl;
-    state.image = new Image();
-    state.image.onload = () => {
-      if (state.dataUrl !== dataUrl) {
-        return;
-      }
-      if (!state.texture) {
-        state.texture = gl.createTexture();
-      }
-      gl.bindTexture(gl.TEXTURE_2D, state.texture);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, state.image);
-      scheduleNodeGraphModuleScopeDraw();
-    };
-    state.image.src = dataUrl;
-  }
-  return state.image?.complete ? state.texture : null;
-}
-
 function nodeGraphModuleScopeDotSizeScale() {
   const core1Size = normalizeNodeGraphModuleScopeDotCoreSize(
     nodeGraphMvp?.moduleScopeDotCore1Size ?? nodeGraphModuleScopeDefaultDotCores.dot1.size,
     nodeGraphModuleScopeDefaultDotCores.dot1.size,
   );
-  const core2Size = normalizeNodeGraphModuleScopeDotCoreSize(
-    nodeGraphMvp?.moduleScopeDotCore2Size ?? nodeGraphModuleScopeDefaultDotCores.dot2.size,
-    nodeGraphModuleScopeDefaultDotCores.dot2.size,
-  );
   const lineThickness = normalizeNodeGraphModuleScopeLineThickness(
     nodeGraphMvp?.moduleScopeLineThickness ?? nodeGraphModuleScopeDefaultSettings.lineThickness,
   );
-  return clampNodeSliderValue(Math.max(core1Size, core2Size) * lineThickness, 0.01, 40);
+  return clampNodeSliderValue(core1Size * lineThickness, 0.01, 40);
 }
 
 function nodeGraphModuleScopeTraceDotSizeScale(dotSize, fallback = 1) {
@@ -7977,101 +7794,6 @@ function nodeGraphModuleScopeFallbackBufferView(buffer, limit = 2048) {
   return buffer;
 }
 
-function nodeGraphModuleScopeCanvasDotSprite(heatmapMode = false) {
-  const dataUrl = typeof nodeGraphTraceImageDataUrl === "function" ? nodeGraphTraceImageDataUrl() : "";
-  if (dataUrl && !heatmapMode) {
-    const imageKey = `canvas-dot-image:${dataUrl}`;
-    const cachedImage = nodeGraphModuleScopeState.lightSpriteTextures.get(imageKey);
-    if (cachedImage?.image?.complete) {
-      return cachedImage;
-    }
-    if (!cachedImage) {
-      const image = new Image();
-      image.onload = () => scheduleNodeGraphModuleScopeDraw();
-      image.src = dataUrl;
-      nodeGraphModuleScopeState.lightSpriteTextures.set(imageKey, { canvas: image, image, size: 64 });
-      nodeGraphModuleScopeTrimLightSpriteCache();
-    }
-  }
-
-  const core1Enabled = nodeGraphMvp?.moduleScopeDotCore1Enabled !== false;
-  const core2Enabled = nodeGraphMvp?.moduleScopeDotCore2Enabled !== false;
-  const core1Size = normalizeNodeGraphModuleScopeDotCoreSize(
-    nodeGraphMvp?.moduleScopeDotCore1Size ?? nodeGraphModuleScopeDefaultDotCores.dot1.size,
-    nodeGraphModuleScopeDefaultDotCores.dot1.size,
-  );
-  const core1Brightness = normalizeNodeGraphModuleScopeDotCoreBrightness(
-    nodeGraphMvp?.moduleScopeDotCore1Brightness ?? nodeGraphModuleScopeDefaultDotCores.dot1.brightness,
-    nodeGraphModuleScopeDefaultDotCores.dot1.brightness,
-  );
-  const core1Color = normalizeNodeGraphModuleScopeDotCoreColor(
-    nodeGraphMvp?.moduleScopeDotCore1Color ?? nodeGraphModuleScopeDefaultDotCores.dot1.color,
-    nodeGraphModuleScopeDefaultDotCores.dot1.color,
-  );
-  const core2Size = normalizeNodeGraphModuleScopeDotCoreSize(
-    nodeGraphMvp?.moduleScopeDotCore2Size ?? nodeGraphModuleScopeDefaultDotCores.dot2.size,
-    nodeGraphModuleScopeDefaultDotCores.dot2.size,
-  );
-  const core2Brightness = normalizeNodeGraphModuleScopeDotCoreBrightness(
-    nodeGraphMvp?.moduleScopeDotCore2Brightness ?? nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-    nodeGraphModuleScopeDefaultDotCores.dot2.brightness,
-  );
-  const core2Color = normalizeNodeGraphModuleScopeDotCoreColor(
-    nodeGraphMvp?.moduleScopeDotCore2Color ?? nodeGraphModuleScopeDefaultDotCores.dot2.color,
-    nodeGraphModuleScopeDefaultDotCores.dot2.color,
-  );
-  const lineThickness = normalizeNodeGraphModuleScopeLineThickness(
-    nodeGraphMvp?.moduleScopeLineThickness ?? nodeGraphModuleScopeDefaultSettings.lineThickness,
-  );
-  const key = [
-    "canvas-dot-generated",
-    heatmapMode ? "heatmap" : "color",
-    core1Enabled ? "core1-on" : "core1-off",
-    core1Size.toFixed(3),
-    core1Brightness.toFixed(3),
-    heatmapMode ? "#ffffff" : core1Color,
-    core2Enabled ? "core2-on" : "core2-off",
-    core2Size.toFixed(3),
-    core2Brightness.toFixed(3),
-    heatmapMode ? "#ffffff" : core2Color,
-    lineThickness.toFixed(3),
-  ].join(":");
-  const cached = nodeGraphModuleScopeState.lightSpriteTextures.get(key);
-  if (cached) {
-    return cached;
-  }
-
-  const size = 128;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    return null;
-  }
-  const pixels = nodeGraphModuleScopeGeneratedDotTextureData({
-    core1Blur: heatmapMode ? 0.72 : 0.58,
-    core1Brightness: core1Enabled
-      ? heatmapMode ? Math.max(0.55, core1Brightness) : core1Brightness
-      : 0,
-    core1Color: heatmapMode ? "#ffffff" : core1Color,
-    core1Size,
-    core2Blur: 0.95,
-    core2Brightness: core2Enabled
-      ? heatmapMode ? Math.max(0.18, core2Brightness * 0.65) : core2Brightness
-      : 0,
-    core2Color: heatmapMode ? "#ffffff" : core2Color,
-    core2Size,
-    lineThickness,
-    size,
-  });
-  context.putImageData(new ImageData(new Uint8ClampedArray(pixels), size, size), 0, 0);
-  const sprite = { canvas, size };
-  nodeGraphModuleScopeState.lightSpriteTextures.set(key, sprite);
-  nodeGraphModuleScopeTrimLightSpriteCache();
-  return sprite;
-}
-
 function nodeGraphModuleScopeCanvasRgba(rgb, alpha) {
   const color = Array.isArray(rgb) ? rgb : [1, 1, 1];
   const opacity = clampNodeSliderValue(Number(alpha) || 0, 0, 1);
@@ -8095,9 +7817,6 @@ function drawNodeGraphModuleScopeCanvasDotPath(context, points, proxyCanvas, pix
     : null;
   const skipSamples = nodeGraphModuleScopeDiscontinuitySkipSamplesForPoints(points);
   const colors = heatmapMode ? nodeGraphModuleScopeHeatmapTraceColors() : nodeGraphModuleScopeDotStyle(slot, null);
-  const haloBrightness = heatmapMode
-    ? (nodeGraphMvp?.moduleScopeDotCore2Enabled === false ? 0 : 1)
-    : colors.haloBrightness / nodeGraphModuleScopeDefaultDotCores.dot2.brightness;
   const coreBrightness = heatmapMode
     ? (nodeGraphMvp?.moduleScopeDotCore1Enabled === false ? 0 : 1)
     : colors.coreBrightness / nodeGraphModuleScopeDefaultDotCores.dot1.brightness;
@@ -8156,14 +7875,6 @@ function drawNodeGraphModuleScopeCanvasDotPath(context, points, proxyCanvas, pix
     context.stroke();
   };
 
-  if (haloBrightness > 0) {
-    drawConnectedStroke(
-      strokeUnit * 5.5,
-      strokeUnit * 4.5,
-      colors.haloColor ?? colors.halo,
-      (heatmapMode ? 0.14 : 0.18) * haloBrightness,
-    );
-  }
   if (coreBrightness > 0) {
     drawConnectedStroke(
       strokeUnit * 1.65,
@@ -8181,12 +7892,8 @@ function nodeGraphModuleScopeLightSpriteKey(options) {
   return [
     options.shape,
     Math.round(options.radius * 1000) / 1000,
-    Math.round(options.centerRatio * 1000) / 1000,
-    options.outerRgb.join(","),
     options.centerRgb.join(","),
-    Math.round(options.outerAlphaFactor * 1000) / 1000,
     Math.round(options.centerAlphaFactor * 1000) / 1000,
-    Math.round(options.outerBlur * 1000) / 1000,
     Math.round(options.centerBlur * 1000) / 1000,
     options.usesShader ? "shader" : "normal",
   ].join("|");
@@ -8230,23 +7937,11 @@ function nodeGraphModuleScopeLightSpriteTexture(options) {
     center,
     center,
     drawRadius,
-    options.outerRgb,
-    options.outerAlphaFactor,
-    options.outerBlur,
-  );
-  drawNodeGraphModuleScopeLightShape(context, options.shape, center, center, drawRadius);
-  context.fill();
-  context.globalCompositeOperation = "lighter";
-  context.fillStyle = nodeGraphModuleScopeLightFillStyle(
-    context,
-    center,
-    center,
-    drawRadius * options.centerRatio,
     options.centerRgb,
     options.centerAlphaFactor,
     options.centerBlur,
   );
-  drawNodeGraphModuleScopeLightShape(context, options.shape, center, center, drawRadius * options.centerRatio);
+  drawNodeGraphModuleScopeLightShape(context, options.shape, center, center, drawRadius);
   context.fill();
   context.restore();
 
@@ -8303,22 +7998,15 @@ function drawNodeGraphModuleScopeLightDisplay(context, rect, buffer, pixelRatio,
   }
 
   const lightStyle = nodeGraphModuleScopeLightShaderStyle(slot, buffer);
-  const outerColor = lightStyle.outerColor;
   const centerColor = lightStyle.centerColor;
-  const outerRgb = nodeGraphScopeHexColorToRgb(outerColor)
-    .map((component) => Math.round(clampNodeSliderValue(component, 0, 1) * 255));
   const centerRgb = nodeGraphScopeHexColorToRgb(centerColor)
     .map((component) => Math.round(clampNodeSliderValue(component, 0, 1) * 255));
   const core1Size = lightStyle.centerSize;
   const core1Brightness = lightStyle.centerBrightness;
   const core1Blur = lightStyle.centerBlur;
-  const core2Size = lightStyle.outerSize;
-  const core2Brightness = lightStyle.outerBrightness;
-  const core2Blur = lightStyle.outerBlur;
   const availableSize = Math.max(1, Math.min(rect.width, rect.height));
-  const outerSizeRatio = clampNodeSliderValue(core2Size, 0, 1);
   const centerSizeRatio = clampNodeSliderValue(core1Size, 0, 1);
-  const size = Math.max(1, availableSize * outerSizeRatio);
+  const size = Math.max(1, availableSize * centerSizeRatio);
   const centerX = (rect.left + rect.width * 0.5) * pixelRatio;
   const centerY = (rect.top + rect.height * 0.5) * pixelRatio;
   const radius = size * pixelRatio * 0.5;
@@ -8328,35 +8016,18 @@ function drawNodeGraphModuleScopeLightDisplay(context, rect, buffer, pixelRatio,
   const shape = ["circle", "square", "diamond"].includes(buffer.nodeGraphScopeLightShape)
     ? buffer.nodeGraphScopeLightShape
     : "circle";
-  const centerRatio = Math.max(
-    Number(buffer.nodeGraphScopeLightCenterMinRatio) || 0,
-    outerSizeRatio > 0
-      ? clampNodeSliderValue(centerSizeRatio / outerSizeRatio, 0, 1)
-      : 0,
-  );
-  const outerAlphaScale = Number.isFinite(Number(buffer.nodeGraphScopeLightOuterAlphaScale))
-    ? clampNodeSliderValue(Number(buffer.nodeGraphScopeLightOuterAlphaScale), 0, 4)
-    : lightStyle.usesShader ? 1 : 0.38;
   const centerAlphaScale = Number.isFinite(Number(buffer.nodeGraphScopeLightCenterAlphaScale))
     ? clampNodeSliderValue(Number(buffer.nodeGraphScopeLightCenterAlphaScale), 0, 4)
     : lightStyle.usesShader ? 1 : 0.5;
   const sharedFrameAlphaFactor = frameBrightnessMode ? 1 : null;
-  const outerAlphaFactor = sharedFrameAlphaFactor ?? clampNodeSliderValue(core2Brightness * outerAlphaScale, 0, 1);
   const centerAlphaFactor = sharedFrameAlphaFactor ?? clampNodeSliderValue(core1Brightness * centerAlphaScale, 0, 1);
-  const visibleOuterRgb = lightStyle.usesShader
-    ? nodeGraphModuleScopeEmissiveShaderRgb(outerRgb, core2Brightness)
-    : outerRgb;
   const visibleCenterRgb = lightStyle.usesShader
     ? nodeGraphModuleScopeEmissiveShaderRgb(centerRgb, core1Brightness)
     : centerRgb;
   const sprite = nodeGraphModuleScopeLightSpriteTexture({
     centerAlphaFactor,
     centerBlur: core1Blur,
-    centerRatio,
     centerRgb: visibleCenterRgb,
-    outerAlphaFactor,
-    outerBlur: core2Blur,
-    outerRgb: visibleOuterRgb,
     radius,
     shape,
     usesShader: lightStyle.usesShader,
@@ -8575,17 +8246,8 @@ function drawNodeGraphDotOscilloscopeItem(renderer, item, pixelRatio) {
   const centerX = square.left + square.width * 0.5;
   const centerY = square.top + square.height * 0.5;
   const dotSpace = Math.min(square.width, square.height);
-  const outerThickness = Math.max(0, dotSpace * clampNodeSliderValue(settings.dot2Size, 0, 1));
   const innerThickness = Math.max(0, dotSpace * clampNodeSliderValue(settings.dot1Size, 0, 1));
   const dotHalfLength = 0.01;
-  if (settings.dot2Enabled !== false && settings.dot2Brightness > 0 && outerThickness > 0) {
-    drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, centerX - dotHalfLength, centerY, centerX + dotHalfLength, centerY, {
-      blur: settings.dot2LineThickness,
-      color: nodeGraphScopeHexColorToRgb(settings.dot2Color),
-      intensity: brightness * settings.dot2Brightness,
-      thicknessPx: outerThickness,
-    });
-  }
   if (settings.dot1Enabled !== false && settings.dot1Brightness > 0 && innerThickness > 0) {
     drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, centerX - dotHalfLength, centerY, centerX + dotHalfLength, centerY, {
       blur: settings.lineThickness,
@@ -8663,22 +8325,9 @@ function drawNodeGraphValueOscilloscopeTrail(item, pixelRatio, geometry, setting
     };
   });
   const lineBase = Math.max(1, Math.min(geometry.squareWidth, geometry.squareHeight)) * pixelRatio;
-  const outerThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.dot2Size, 0, 1));
   const innerThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.dot1Size, 0, 1));
   const capThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.capSize, 0, 1));
   const trailIntensity = (0.04 + burn * 0.22) / Math.max(1, Math.sqrt(sampleLines.length));
-  if (settings.dot2Enabled !== false) {
-    for (const line of sampleLines) {
-      drawNodeGraphValueOscilloscopeCanvasLine(
-        context,
-        { x1: line.start.x, y1: line.start.y, x2: line.end.x, y2: line.end.y },
-        nodeGraphScopeHexColorToRgb(settings.dot2Color),
-        settings.dot2Brightness * trailIntensity,
-        outerThickness,
-        settings.dot2LineThickness,
-      );
-    }
-  }
   if (settings.dot1Enabled !== false) {
     for (const line of sampleLines) {
       drawNodeGraphValueOscilloscopeCanvasLine(
@@ -8699,16 +8348,6 @@ function drawNodeGraphValueOscilloscopeTrail(item, pixelRatio, geometry, setting
     for (const capX of [geometry.x1, geometry.x2]) {
       const capStart = toCanvas(capX, y - geometry.capLength);
       const capEnd = toCanvas(capX, y + geometry.capLength);
-      if (settings.dot2Enabled !== false) {
-        drawNodeGraphValueOscilloscopeCanvasLine(
-          context,
-          { x1: capStart.x, y1: capStart.y, x2: capEnd.x, y2: capEnd.y },
-          nodeGraphScopeHexColorToRgb(settings.dot2Color),
-          settings.dot2Brightness * trailIntensity,
-          capThickness,
-          settings.dot2LineThickness,
-        );
-      }
       if (settings.dot1Enabled !== false) {
         drawNodeGraphValueOscilloscopeCanvasLine(
           context,
@@ -8743,7 +8382,6 @@ function drawNodeGraphValueOscilloscopeItem(renderer, item, pixelRatio) {
   const y = square.top + square.height * 0.5 - value * square.height * 0.44;
   const span = Math.max(1, x2 - x1);
   const lineBase = Math.max(1, Math.min(square.width, square.height));
-  const outerThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.dot2Size, 0, 1));
   const innerThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.dot1Size, 0, 1));
   const capLength = square.height * clampNodeSliderValue(settings.capLength, 0, 1) * 0.5;
   const capThickness = Math.max(0, lineBase * clampNodeSliderValue(settings.capSize, 0, 1));
@@ -8756,15 +8394,6 @@ function drawNodeGraphValueOscilloscopeItem(renderer, item, pixelRatio) {
     x2,
     y,
   }, settings);
-  if (settings.dot2Enabled !== false && settings.dot2Brightness > 0 && outerThickness > 0) {
-    const options = {
-      blur: settings.dot2LineThickness,
-      color: nodeGraphScopeHexColorToRgb(settings.dot2Color),
-      intensity: settings.dot2Brightness,
-      thicknessPx: outerThickness,
-    };
-    drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, x1, y, x2, y, options);
-  }
   if (settings.dot1Enabled !== false && settings.brightness > 0 && innerThickness > 0) {
     const options = {
       blur: settings.lineThickness,
@@ -8775,16 +8404,6 @@ function drawNodeGraphValueOscilloscopeItem(renderer, item, pixelRatio) {
     drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, x1, y, x2, y, options);
   }
   if (settings.capEnabled !== false && capLength > 0 && capThickness > 0) {
-    if (settings.dot2Enabled !== false && settings.dot2Brightness > 0) {
-      const options = {
-        blur: settings.dot2LineThickness,
-        color: nodeGraphScopeHexColorToRgb(settings.dot2Color),
-        intensity: settings.dot2Brightness,
-        thicknessPx: capThickness,
-      };
-      drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, x1, y - capLength, x1, y + capLength, options);
-      drawNodeGraphOscilloscopeBeam(renderer, item, pixelRatio, x2, y - capLength, x2, y + capLength, options);
-    }
     if (settings.dot1Enabled !== false && settings.brightness > 0) {
       const options = {
         blur: settings.lineThickness,
@@ -9605,14 +9224,6 @@ function decayNodeGraphScope2dBurn(renderer, settings) {
 
 function nodeGraphScope2dBurnLayers(settings, dotSpace) {
   const layers = [];
-  if (settings?.dot2Enabled !== false) {
-    layers.push({
-      blur: clampNodeSliderValue(settings.dot2LineThickness, 0, 1),
-      brightness: Math.max(0, Number(settings.dot2Brightness) || 0),
-      color: nodeGraphScopeHexColorToRgb(settings.dot2Color),
-      radius: dotSpace * clampNodeSliderValue(settings.dot2Size, 0, 1) * 0.5,
-    });
-  }
   if (settings?.dot1Enabled !== false) {
     layers.push({
       blur: clampNodeSliderValue(settings.lineThickness, 0, 1),
@@ -9910,21 +9521,19 @@ function nodeGraphScope2dTraceMaxSegmentPixels(square) {
   return Math.max(8, size * 0.08);
 }
 
-function nodeGraphScope2dLayerRadiusPx(settings, dotSpace, dotName) {
-  const isDot2 = dotName === "dot2";
-  const enabled = isDot2 ? settings?.dot2Enabled !== false : settings?.dot1Enabled !== false;
+function nodeGraphScope2dLayerRadiusPx(settings, dotSpace) {
+  const enabled = settings?.dot1Enabled !== false;
   if (!enabled) {
     return 0;
   }
-  const sizeValue = Number(isDot2 ? settings?.dot2Size : settings?.dot1Size);
+  const sizeValue = Number(settings?.dot1Size);
   const size = Number.isFinite(sizeValue) ? clampNodeSliderValue(sizeValue, 0, 1) : 0;
   return Math.max(0, (Number(dotSpace) || 0) * size * 0.5);
 }
 
 function nodeGraphScope2dContinuitySpacingPx(settings, dotSpace) {
   const radii = [
-    nodeGraphScope2dLayerRadiusPx(settings, dotSpace, "dot1"),
-    nodeGraphScope2dLayerRadiusPx(settings, dotSpace, "dot2"),
+    nodeGraphScope2dLayerRadiusPx(settings, dotSpace),
   ].filter((radius) => Number.isFinite(radius) && radius > 0);
   const radius = radii.length ? Math.min(...radii) : 1;
   return Math.max(0.5, radius * 0.18);
@@ -9969,19 +9578,18 @@ function buildNodeGraphScope2dTraceCanvasPoints(item, pixelRatio, square, buffer
   return points;
 }
 
-function drawNodeGraphScope2dTraceLayer(context, points, dotSpace, settings, dotName) {
+function drawNodeGraphScope2dTraceLayer(context, points, dotSpace, settings) {
   if (!context || !Array.isArray(points) || !points.length) {
     return;
   }
-  const isDot2 = dotName === "dot2";
-  const enabled = isDot2 ? settings.dot2Enabled !== false : settings.dot1Enabled !== false;
-  const size = clampNodeSliderValue(isDot2 ? settings.dot2Size : settings.dot1Size, 0, 1);
-  const brightness = Math.max(0, Number(isDot2 ? settings.dot2Brightness : settings.dot1Brightness) || 0);
+  const enabled = settings.dot1Enabled !== false;
+  const size = clampNodeSliderValue(settings.dot1Size, 0, 1);
+  const brightness = Math.max(0, Number(settings.dot1Brightness) || 0);
   if (!enabled || size <= 0 || brightness <= 0) {
     return;
   }
-  const blur = clampNodeSliderValue(isDot2 ? settings.dot2LineThickness : settings.lineThickness, 0, 1);
-  const rgb = nodeGraphScopeRgbFloatsToCanvasRgb(nodeGraphScopeHexColorToRgb(isDot2 ? settings.dot2Color : settings.dot1Color));
+  const blur = clampNodeSliderValue(settings.lineThickness, 0, 1);
+  const rgb = nodeGraphScopeRgbFloatsToCanvasRgb(nodeGraphScopeHexColorToRgb(settings.dot1Color));
   const alpha = Math.min(1, brightness);
   const radius = Math.max(0.5, dotSpace * size * 0.5);
   context.save();
@@ -10033,8 +9641,7 @@ function drawNodeGraphScope2dTraceItem(renderer, item, pixelRatio) {
   }
   context.clearRect(0, 0, canvas.width, canvas.height);
   const dotSpace = Math.min(canvas.width, canvas.height);
-  drawNodeGraphScope2dTraceLayer(context, points, dotSpace, settings, "dot2");
-  drawNodeGraphScope2dTraceLayer(context, points, dotSpace, settings, "dot1");
+  drawNodeGraphScope2dTraceLayer(context, points, dotSpace, settings);
 }
 
 function buildNodeGraphTraceDisplaySamples(buffer, slot, pointCount, progressFn, samplesPerPoint) {
@@ -10110,19 +9717,18 @@ function buildNodeGraphTraceDisplayCanvasPoints(buffer, canvas, slot) {
   return points;
 }
 
-function drawNodeGraphTraceDisplayCanvasLayer(context, points, settings, pass, canvas) {
+function drawNodeGraphTraceDisplayCanvasLayer(context, points, settings, canvas) {
   if (!context || !Array.isArray(points) || points.length < 2 || !canvas) {
     return;
   }
-  const isDot2 = pass === "dot2";
-  const enabled = isDot2 ? settings.dot2Enabled !== false : settings.dot1Enabled !== false;
-  const size = clampNodeSliderValue(isDot2 ? settings.dot2Size : settings.dot1Size, 0, 1);
-  const brightness = Math.max(0, Number(isDot2 ? settings.dot2Brightness : settings.brightness) || 0);
+  const enabled = settings.dot1Enabled !== false;
+  const size = clampNodeSliderValue(settings.dot1Size, 0, 1);
+  const brightness = Math.max(0, Number(settings.brightness) || 0);
   if (!enabled || size <= 0 || brightness <= 0) {
     return;
   }
-  const blur = clampNodeSliderValue(isDot2 ? settings.dot2LineThickness : settings.lineThickness, 0, 1);
-  const rgb = nodeGraphScopeRgbFloatsToCanvasRgb(nodeGraphScopeHexColorToRgb(isDot2 ? settings.dot2Color : settings.color));
+  const blur = clampNodeSliderValue(settings.lineThickness, 0, 1);
+  const rgb = nodeGraphScopeRgbFloatsToCanvasRgb(nodeGraphScopeHexColorToRgb(settings.color));
   const lineWidth = Math.max(1, Math.min(canvas.width, canvas.height) * size);
   context.save();
   context.globalCompositeOperation = "lighter";
@@ -10139,11 +9745,11 @@ function drawNodeGraphTraceDisplayCanvasLayer(context, points, settings, pass, c
 }
 
 // The Output module shows its Left/Right channels as two separate colored
-// traces, mapped onto the trace display's existing dot1/dot2 slots (dot1 =
-// Left, dot2 = Right) so each channel's visibility and color use the
-// standard trace settings toggles/color pickers instead of being hardcoded.
-// Red/blue below are only the fallback defaults when the user hasn't set
-// dot1Color/dot2Color themselves.
+// traces drawn with the same dot1 size/brightness/blur settings, just with
+// each channel's color overridden so Left/Right stay visually distinct
+// without needing their own separate settings. Red/blue below are only the
+// fallback defaults when the user hasn't set dot1Color/outputRightColor
+// themselves.
 const nodeGraphOutputTraceLeftColor = "#ff4d4d";
 const nodeGraphOutputTraceRightColor = "#4d8dff";
 
@@ -10176,12 +9782,21 @@ function drawNodeGraphTraceDisplayCanvasItem(item, pixelRatio) {
     return false;
   }
   const settings = nodeGraphTraceDisplaySettingsForSlot(slot);
-  const stereoBuffers = slot?.type === "output" ? nodeGraphOutputStereoTraceBuffers(slot.nodeId) : null;
+  const isStereoScope = slot?.type === "stereoScope";
+  const stereoBuffers = (slot?.type === "output" || isStereoScope) ? nodeGraphOutputStereoTraceBuffers(slot.nodeId) : null;
   if (stereoBuffers) {
     const leftBuffer = prepareNodeGraphTraceDisplayBuffer(stereoBuffers.left, settings);
     const rightBuffer = prepareNodeGraphTraceDisplayBuffer(stereoBuffers.right, settings);
     const leftPoints = buildNodeGraphTraceDisplayCanvasPoints(leftBuffer, canvas, slot);
     const rightPoints = buildNodeGraphTraceDisplayCanvasPoints(rightBuffer, canvas, slot);
+    if (isStereoScope) {
+      const leftSettings = { ...settings, color: settings.dot1Color };
+      const rightSettings = { ...settings, color: settings.rightColor };
+      drawNodeGraphStereoScopeCanvasLayers(context, canvas, leftPoints, rightPoints, leftSettings, rightSettings, settings.hueShift);
+      recordNodeGraphModuleScopeRenderMetrics(leftPoints.length + rightPoints.length, leftPoints.length + rightPoints.length);
+      rememberNodeGraphTraceDisplaySignature(slot, item, buffer, settings);
+      return true;
+    }
     const rawTraceSettings = nodeGraphModuleScopeNodeForSlot(slot)?.traceDisplaySettings || {};
     const leftSettings = {
       ...settings,
@@ -10189,19 +9804,18 @@ function drawNodeGraphTraceDisplayCanvasItem(item, pixelRatio) {
     };
     const rightSettings = {
       ...settings,
-      dot2Color: rawTraceSettings.dot2Color ?? nodeGraphOutputTraceRightColor,
+      color: rawTraceSettings.outputRightColor ?? nodeGraphOutputTraceRightColor,
     };
     context.clearRect(0, 0, canvas.width, canvas.height);
-    drawNodeGraphTraceDisplayCanvasLayer(context, rightPoints, rightSettings, "dot2", canvas);
-    drawNodeGraphTraceDisplayCanvasLayer(context, leftPoints, leftSettings, "dot1", canvas);
+    drawNodeGraphTraceDisplayCanvasLayer(context, rightPoints, rightSettings, canvas);
+    drawNodeGraphTraceDisplayCanvasLayer(context, leftPoints, leftSettings, canvas);
     recordNodeGraphModuleScopeRenderMetrics(leftPoints.length + rightPoints.length, leftPoints.length + rightPoints.length);
     rememberNodeGraphTraceDisplaySignature(slot, item, buffer, settings);
     return true;
   }
   const points = buildNodeGraphTraceDisplayCanvasPoints(buffer, canvas, slot);
   context.clearRect(0, 0, canvas.width, canvas.height);
-  drawNodeGraphTraceDisplayCanvasLayer(context, points, settings, "dot2", canvas);
-  drawNodeGraphTraceDisplayCanvasLayer(context, points, settings, "dot1", canvas);
+  drawNodeGraphTraceDisplayCanvasLayer(context, points, settings, canvas);
   recordNodeGraphModuleScopeRenderMetrics(points.length, points.length);
   rememberNodeGraphTraceDisplaySignature(slot, item, buffer, settings);
   return true;
@@ -10389,7 +10003,7 @@ function drawNodeGraphScope2dItem(renderer, item, pixelRatio) {
 
 function drawNodeGraphModuleScopeTypedItem(renderer, item, pixelRatio) {
   const displayRenderer = nodeGraphModuleDisplayRendererForSlot(item?.slot);
-  if (displayRenderer === "trace") {
+  if (displayRenderer === "trace" || displayRenderer === "stereoScope") {
     drawNodeGraphTraceDisplayItem(renderer, item, pixelRatio);
     return true;
   }
@@ -10415,6 +10029,10 @@ function drawNodeGraphModuleScopeTypedItem(renderer, item, pixelRatio) {
   }
   if (displayRenderer === "numberReadout") {
     drawNodeGraphNumberReadoutItem(renderer, item, pixelRatio);
+    return true;
+  }
+  if (displayRenderer === "phosphorGrid2d") {
+    drawNodeGraphPhosphorGrid2dItem(renderer, item, pixelRatio);
     return true;
   }
   return false;
@@ -10550,26 +10168,9 @@ function drawNodeGraphModuleScopes() {
     const colors = heatmapMode
       ? nodeGraphModuleScopeHeatmapTraceColors()
       : nodeGraphModuleScopeDotStyle(slot, buffer);
-    const haloBrightness = heatmapMode
-      ? (nodeGraphMvp?.moduleScopeDotCore2Enabled === false ? 0 : 1)
-      : colors.haloBrightness / nodeGraphModuleScopeDefaultDotCores.dot2.brightness;
     const coreBrightness = heatmapMode
       ? (nodeGraphMvp?.moduleScopeDotCore1Enabled === false ? 0 : 1)
       : colors.coreBrightness / nodeGraphModuleScopeDefaultDotCores.dot1.brightness;
-    if (haloBrightness > 0) {
-      setNodeGraphModuleScopeDebugPhase(`draw-halo:${slot.type}`);
-      applyNodeGraphModuleScopeTraceBlendMode(gl, blendMode);
-      drawNodeGraphModuleScopeBufferWebGl(renderer, scopeRect, buffer, pixelRatio, slot, {
-        color: colors.haloColor ?? colors.halo,
-        dotSizeScale: heatmapMode
-          ? undefined
-          : nodeGraphModuleScopeTraceDotSizeScale(colors.haloSize, nodeGraphModuleScopeDefaultDotCores.dot2.size),
-        intensity: (heatmapMode ? 0.05 : 0.034) * brightness * haloBrightness,
-        thicknessPx: 3.25 * zoomScale,
-        visibleProgressRange,
-        visibleRect: visibleScopeRect,
-      });
-    }
     if (coreBrightness > 0) {
       setNodeGraphModuleScopeDebugPhase(`draw-core:${slot.type}`);
       applyNodeGraphModuleScopeTraceBlendMode(gl, blendMode);

@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 _env_root = os.environ.get("SOEMDSP_SANDBOX_ROOT", "").strip()
 ROOT = Path(_env_root).resolve() if _env_root else Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
-BUILD_NUMBER = "20260775"
+BUILD_NUMBER = "20260795"
 VERSION_FILE = ROOT / "VERSION"
 SANDBOX_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else "0.0.0"
 DEFAULT_PRESET = PUBLIC / "presets" / "default.json"

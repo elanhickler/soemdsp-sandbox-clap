@@ -14,6 +14,221 @@ if (!(Test-Path -LiteralPath $clang)) {
   -fno-exceptions `
   -fno-rtti `
   "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_slew_limiter_create" `
+  "-Wl,--export=soemdsp_slew_limiter_destroy" `
+  "-Wl,--export=soemdsp_slew_limiter_sample" `
+  "-Wl,--export=soemdsp_slew_limiter_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\slew_limiter\slew_limiter.wasm" `
+  "$root\native_modules\slew_limiter\slew_limiter.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_sample_hold_create" `
+  "-Wl,--export=soemdsp_sample_hold_destroy" `
+  "-Wl,--export=soemdsp_sample_hold_sample" `
+  "-Wl,--export=soemdsp_sample_hold_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\sample_hold\sample_hold.wasm" `
+  "$root\native_modules\sample_hold\sample_hold.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_exp_adsr_create" `
+  "-Wl,--export=soemdsp_exp_adsr_destroy" `
+  "-Wl,--export=soemdsp_exp_adsr_sample" `
+  "-Wl,--export=soemdsp_exp_adsr_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\exp_adsr\exp_adsr.wasm" `
+  "$root\native_modules\exp_adsr\exp_adsr.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_linear_envelope_create" `
+  "-Wl,--export=soemdsp_linear_envelope_destroy" `
+  "-Wl,--export=soemdsp_linear_envelope_sample" `
+  "-Wl,--export=soemdsp_linear_envelope_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\linear_envelope\linear_envelope.wasm" `
+  "$root\native_modules\linear_envelope\linear_envelope.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_pluck_envelope_create" `
+  "-Wl,--export=soemdsp_pluck_envelope_destroy" `
+  "-Wl,--export=soemdsp_pluck_envelope_sample" `
+  "-Wl,--export=soemdsp_pluck_envelope_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\pluck_envelope\pluck_envelope.wasm" `
+  "$root\native_modules\pluck_envelope\pluck_envelope.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_flower_child_envelope_follower_create" `
+  "-Wl,--export=soemdsp_flower_child_envelope_follower_destroy" `
+  "-Wl,--export=soemdsp_flower_child_envelope_follower_sample" `
+  "-Wl,--export=soemdsp_flower_child_envelope_follower_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\flower_child_envelope_follower\flower_child_envelope_follower.wasm" `
+  "$root\native_modules\flower_child_envelope_follower\flower_child_envelope_follower.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_lorenz_attractor_create" `
+  "-Wl,--export=soemdsp_lorenz_attractor_destroy" `
+  "-Wl,--export=soemdsp_lorenz_attractor_sample" `
+  "-Wl,--export=soemdsp_lorenz_attractor_x" `
+  "-Wl,--export=soemdsp_lorenz_attractor_y" `
+  "-Wl,--export=soemdsp_lorenz_attractor_z" `
+  "-Wl,--export=soemdsp_lorenz_attractor_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\lorenz_attractor\lorenz_attractor.wasm" `
+  "$root\native_modules\lorenz_attractor\lorenz_attractor.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_cookbook_filter_create" `
+  "-Wl,--export=soemdsp_cookbook_filter_destroy" `
+  "-Wl,--export=soemdsp_cookbook_filter_sample" `
+  "-Wl,--export=soemdsp_cookbook_filter_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\cookbook_filter\cookbook_filter.wasm" `
+  "$root\native_modules\cookbook_filter\cookbook_filter.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_sine_wavetable_sin" `
+  "-Wl,--export=soemdsp_sine_wavetable_cos" `
+  "-Wl,--export=soemdsp_sine_wavetable_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\sine_wavetable\sine_wavetable.wasm" `
+  "$root\native_modules\sine_wavetable\sine_wavetable.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_additive_osc_sample" `
+  "-Wl,--export=soemdsp_additive_osc_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\additive_osc\additive_osc.wasm" `
+  "$root\native_modules\additive_osc\additive_osc.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_delay_effect_create" `
+  "-Wl,--export=soemdsp_delay_effect_destroy" `
+  "-Wl,--export=soemdsp_delay_effect_sample" `
+  "-Wl,--export=soemdsp_delay_effect_last_wet" `
+  "-Wl,--export=soemdsp_delay_effect_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\delay_effect\delay_effect.wasm" `
+  "$root\native_modules\delay_effect\delay_effect.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_random_walk_create" `
+  "-Wl,--export=soemdsp_random_walk_destroy" `
+  "-Wl,--export=soemdsp_random_walk_sample" `
+  "-Wl,--export=soemdsp_random_walk_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\random_walk\random_walk.wasm" `
+  "$root\native_modules\random_walk\random_walk.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_chord_memory_create" `
+  "-Wl,--export=soemdsp_chord_memory_destroy" `
+  "-Wl,--export=soemdsp_chord_memory_sample" `
+  "-Wl,--export=soemdsp_chord_memory_note" `
+  "-Wl,--export=soemdsp_chord_memory_arp" `
+  "-Wl,--export=soemdsp_chord_memory_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\chord_memory\chord_memory.wasm" `
+  "$root\native_modules\chord_memory\chord_memory.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
+  "-Wl,--export=soemdsp_turing_machine_create" `
+  "-Wl,--export=soemdsp_turing_machine_destroy" `
+  "-Wl,--export=soemdsp_turing_machine_sample" `
+  "-Wl,--export=soemdsp_turing_machine_scale" `
+  "-Wl,--export=soemdsp_turing_machine_gate" `
+  "-Wl,--export=soemdsp_turing_machine_version" `
+  "-Wl,--export-memory" `
+  -o "$root\native_modules\turing_machine\turing_machine.wasm" `
+  "$root\native_modules\turing_machine\turing_machine.cpp"
+
+& $clang `
+  --target=wasm32 `
+  -O3 `
+  -nostdlib `
+  -fno-exceptions `
+  -fno-rtti `
+  "-Wl,--no-entry" `
   "-Wl,--export=soemdsp_ellipsoid_sample" `
   "-Wl,--export=soemdsp_ellipsoid_vector_sample" `
   "-Wl,--export=soemdsp_ellipsoid_mono" `

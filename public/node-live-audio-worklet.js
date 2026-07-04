@@ -159,13 +159,38 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     this.nativeSoftClipperReady = false;
     this.nativePolyBlep = null;
     this.nativePolyBlepReady = false;
+    this.nativeSlewLimiter = null;
+    this.nativeSlewLimiterReady = false;
+    this.nativeSampleHold = null;
+    this.nativeSampleHoldReady = false;
+    this.nativeExpAdsr = null;
+    this.nativeExpAdsrReady = false;
+    this.nativeLinearEnvelope = null;
+    this.nativeLinearEnvelopeReady = false;
+    this.nativePluckEnvelope = null;
+    this.nativePluckEnvelopeReady = false;
+    this.nativeFlowerChildEnvelopeFollower = null;
+    this.nativeFlowerChildEnvelopeFollowerReady = false;
+    this.nativeLorenzAttractor = null;
+    this.nativeLorenzAttractorReady = false;
+    this.nativeCookbookFilter = null;
+    this.nativeCookbookFilterReady = false;
+    this.nativeSineWavetable = null;
+    this.nativeSineWavetableReady = false;
+    this.nativeAdditiveOsc = null;
+    this.nativeAdditiveOscReady = false;
+    this.nativeDelayEffect = null;
+    this.nativeDelayEffectReady = false;
+    this.nativeRandomWalk = null;
+    this.nativeRandomWalkReady = false;
+    this.nativeChordMemory = null;
+    this.nativeChordMemoryReady = false;
+    this.nativeTuringMachine = null;
+    this.nativeTuringMachineReady = false;
     this.polyBlepStates = new Map();
     this.pllStates = new Map();
     this.fractalBrownianNoiseStates = new Map();
     this.graphInputConnections = new Map();
-    this.gpuAdditiveQueues = new Map();
-    this.gpuAdditiveStatusCounter = 0;
-    this.gpuAdditiveUnderruns = 0;
     this.flowerChildEnvelopeFollowerStates = new Map();
     this.ladderFilterStates = new Map();
     this.tb303FilterStates = new Map();
@@ -365,10 +390,6 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       this.setParams(message.nodes, message);
       return;
     }
-    if (message.type === "gpuAdditiveChunk") {
-      this.pushGpuAdditiveChunk(message);
-      return;
-    }
     if (message.type === "setMidiKeyboardSignal") {
       this.setMidiKeyboardSignal(message.signal);
       return;
@@ -560,6 +581,243 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
         });
         return;
       }
+      if (name === "slew_limiter" || targetType === "slewLimiter") {
+        for (const state of this.slewLimiterStates.values()) {
+          if (state.nativeHandle && this.nativeSlewLimiter?.soemdsp_slew_limiter_destroy) {
+            this.nativeSlewLimiter.soemdsp_slew_limiter_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeSlewLimiter = exports;
+        this.nativeSlewLimiterReady = Boolean(
+          this.nativeSlewLimiter?.soemdsp_slew_limiter_create &&
+          this.nativeSlewLimiter?.soemdsp_slew_limiter_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "slew_limiter",
+          status: this.nativeSlewLimiterReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "sample_hold" || targetType === "sampleHold") {
+        for (const state of this.sampleHoldStates.values()) {
+          if (state.nativeHandle && this.nativeSampleHold?.soemdsp_sample_hold_destroy) {
+            this.nativeSampleHold.soemdsp_sample_hold_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeSampleHold = exports;
+        this.nativeSampleHoldReady = Boolean(
+          this.nativeSampleHold?.soemdsp_sample_hold_create &&
+          this.nativeSampleHold?.soemdsp_sample_hold_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "sample_hold",
+          status: this.nativeSampleHoldReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "exp_adsr" || targetType === "expAdsr") {
+        for (const state of this.expAdsrStates.values()) {
+          if (state.nativeHandle && this.nativeExpAdsr?.soemdsp_exp_adsr_destroy) {
+            this.nativeExpAdsr.soemdsp_exp_adsr_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeExpAdsr = exports;
+        this.nativeExpAdsrReady = Boolean(
+          this.nativeExpAdsr?.soemdsp_exp_adsr_create &&
+          this.nativeExpAdsr?.soemdsp_exp_adsr_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "exp_adsr",
+          status: this.nativeExpAdsrReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "linear_envelope" || targetType === "linearEnvelope") {
+        for (const state of this.linearEnvelopeStates.values()) {
+          if (state.nativeHandle && this.nativeLinearEnvelope?.soemdsp_linear_envelope_destroy) {
+            this.nativeLinearEnvelope.soemdsp_linear_envelope_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeLinearEnvelope = exports;
+        this.nativeLinearEnvelopeReady = Boolean(
+          this.nativeLinearEnvelope?.soemdsp_linear_envelope_create &&
+          this.nativeLinearEnvelope?.soemdsp_linear_envelope_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "linear_envelope",
+          status: this.nativeLinearEnvelopeReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "pluck_envelope" || targetType === "pluckEnvelope") {
+        for (const state of this.pluckEnvelopeStates.values()) {
+          if (state.nativeHandle && this.nativePluckEnvelope?.soemdsp_pluck_envelope_destroy) {
+            this.nativePluckEnvelope.soemdsp_pluck_envelope_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativePluckEnvelope = exports;
+        this.nativePluckEnvelopeReady = Boolean(
+          this.nativePluckEnvelope?.soemdsp_pluck_envelope_create &&
+          this.nativePluckEnvelope?.soemdsp_pluck_envelope_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "pluck_envelope",
+          status: this.nativePluckEnvelopeReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "flower_child_envelope_follower" || targetType === "flowerChildEnvelopeFollower") {
+        for (const state of this.flowerChildEnvelopeFollowerStates.values()) {
+          if (state.nativeHandle && this.nativeFlowerChildEnvelopeFollower?.soemdsp_flower_child_envelope_follower_destroy) {
+            this.nativeFlowerChildEnvelopeFollower.soemdsp_flower_child_envelope_follower_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeFlowerChildEnvelopeFollower = exports;
+        this.nativeFlowerChildEnvelopeFollowerReady = Boolean(
+          this.nativeFlowerChildEnvelopeFollower?.soemdsp_flower_child_envelope_follower_create &&
+          this.nativeFlowerChildEnvelopeFollower?.soemdsp_flower_child_envelope_follower_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "flower_child_envelope_follower",
+          status: this.nativeFlowerChildEnvelopeFollowerReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "cookbook_filter" || targetType === "cookbookFilter") {
+        for (const state of this.cookbookFilterStates.values()) {
+          if (state.nativeHandle && this.nativeCookbookFilter?.soemdsp_cookbook_filter_destroy) {
+            this.nativeCookbookFilter.soemdsp_cookbook_filter_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeCookbookFilter = exports;
+        this.nativeCookbookFilterReady = Boolean(
+          this.nativeCookbookFilter?.soemdsp_cookbook_filter_create &&
+          this.nativeCookbookFilter?.soemdsp_cookbook_filter_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "cookbook_filter",
+          status: this.nativeCookbookFilterReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "sine_wavetable" || targetType === "sineWavetable") {
+        this.nativeSineWavetable = exports;
+        this.nativeSineWavetableReady = Boolean(
+          this.nativeSineWavetable?.soemdsp_sine_wavetable_sin &&
+          this.nativeSineWavetable?.soemdsp_sine_wavetable_cos,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "sine_wavetable",
+          status: this.nativeSineWavetableReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "additive_osc" || targetType === "additiveOsc") {
+        this.nativeAdditiveOsc = exports;
+        this.nativeAdditiveOscReady = Boolean(this.nativeAdditiveOsc?.soemdsp_additive_osc_sample);
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "additive_osc",
+          status: this.nativeAdditiveOscReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "delay_effect" || targetType === "delayEffect") {
+        for (const state of this.delayEffectStates.values()) {
+          if (state.nativeHandle && this.nativeDelayEffect?.soemdsp_delay_effect_destroy) {
+            this.nativeDelayEffect.soemdsp_delay_effect_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeDelayEffect = exports;
+        this.nativeDelayEffectReady = Boolean(
+          this.nativeDelayEffect?.soemdsp_delay_effect_create &&
+          this.nativeDelayEffect?.soemdsp_delay_effect_sample &&
+          this.nativeDelayEffect?.soemdsp_delay_effect_last_wet,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "delay_effect",
+          status: this.nativeDelayEffectReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "random_walk" || targetType === "randomWalk") {
+        for (const state of this.randomWalkStates.values()) {
+          if (state.nativeHandle && this.nativeRandomWalk?.soemdsp_random_walk_destroy) {
+            this.nativeRandomWalk.soemdsp_random_walk_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeRandomWalk = exports;
+        this.nativeRandomWalkReady = Boolean(
+          this.nativeRandomWalk?.soemdsp_random_walk_create &&
+          this.nativeRandomWalk?.soemdsp_random_walk_sample,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "random_walk",
+          status: this.nativeRandomWalkReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "chord_memory" || targetType === "chordMemory") {
+        for (const state of this.chordMemoryStates.values()) {
+          if (state.nativeHandle && this.nativeChordMemory?.soemdsp_chord_memory_destroy) {
+            this.nativeChordMemory.soemdsp_chord_memory_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeChordMemory = exports;
+        this.nativeChordMemoryReady = Boolean(
+          this.nativeChordMemory?.soemdsp_chord_memory_create &&
+          this.nativeChordMemory?.soemdsp_chord_memory_sample &&
+          this.nativeChordMemory?.soemdsp_chord_memory_note &&
+          this.nativeChordMemory?.soemdsp_chord_memory_arp,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "chord_memory",
+          status: this.nativeChordMemoryReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "turing_machine" || targetType === "turingMachine") {
+        for (const state of this.turingMachineStates.values()) {
+          if (state.nativeHandle && this.nativeTuringMachine?.soemdsp_turing_machine_destroy) {
+            this.nativeTuringMachine.soemdsp_turing_machine_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeTuringMachine = exports;
+        this.nativeTuringMachineReady = Boolean(
+          this.nativeTuringMachine?.soemdsp_turing_machine_create &&
+          this.nativeTuringMachine?.soemdsp_turing_machine_sample &&
+          this.nativeTuringMachine?.soemdsp_turing_machine_scale &&
+          this.nativeTuringMachine?.soemdsp_turing_machine_gate,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "turing_machine",
+          status: this.nativeTuringMachineReady ? "ready" : "missing exports",
+        });
+        return;
+      }
       if (name === "passive_filter" || targetType === "passiveFilter") {
         for (const state of this.passiveFilterStates.values()) {
           this.destroyPassiveFilterNativeState(state);
@@ -623,6 +881,28 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
           type: "nativeModuleStatus",
           name: "henon_map",
           status: this.nativeHenonMapReady ? "ready" : "missing exports",
+        });
+        return;
+      }
+      if (name === "lorenz_attractor" || targetType === "lorenzAttractor") {
+        for (const state of this.lorenzAttractorStates.values()) {
+          if (state.nativeHandle && this.nativeLorenzAttractor?.soemdsp_lorenz_attractor_destroy) {
+            this.nativeLorenzAttractor.soemdsp_lorenz_attractor_destroy(state.nativeHandle);
+          }
+          state.nativeHandle = 0;
+        }
+        this.nativeLorenzAttractor = exports;
+        this.nativeLorenzAttractorReady = Boolean(
+          this.nativeLorenzAttractor?.soemdsp_lorenz_attractor_create &&
+          this.nativeLorenzAttractor?.soemdsp_lorenz_attractor_sample &&
+          this.nativeLorenzAttractor?.soemdsp_lorenz_attractor_x &&
+          this.nativeLorenzAttractor?.soemdsp_lorenz_attractor_y &&
+          this.nativeLorenzAttractor?.soemdsp_lorenz_attractor_z,
+        );
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "lorenz_attractor",
+          status: this.nativeLorenzAttractorReady ? "ready" : "missing exports",
         });
         return;
       }
@@ -915,9 +1195,6 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       this.destroyFbmNativeState(state);
     }
     this.fractalBrownianNoiseStates = new Map();
-    this.gpuAdditiveQueues = new Map();
-    this.gpuAdditiveStatusCounter = 0;
-    this.gpuAdditiveUnderruns = 0;
     this.flowerChildEnvelopeFollowerStates = new Map();
     for (const state of this.ladderFilterStates.values()) {
       this.destroyLadderFilterNativeState(state);
@@ -981,120 +1258,11 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     this.resetVisualControls();
   }
 
-  pushGpuAdditiveChunk(message = {}) {
-    if (message.sessionId !== this.sessionId || message.planSerial !== this.planSerial) {
-      return;
-    }
-    const nodeId = String(message.nodeId || "");
-    const samples = message.samples instanceof Float32Array
-      ? message.samples
-      : new Float32Array(message.samples || []);
-    if (!nodeId || samples.length <= 0) {
-      return;
-    }
-    const queue = this.gpuAdditiveQueues.get(nodeId) || {
-      backend: "",
-      chunks: [],
-      droppedChunks: 0,
-      expectedSequence: 0,
-      heldGain: 1,
-      heldSamples: 0,
-      lastSample: 0,
-      readIndex: 0,
-      resetCount: 0,
-      version: "",
-    };
-    queue.backend = String(message.backend || queue.backend || "");
-    const version = String(message.version || "");
-    if (queue.version !== version) {
-      queue.chunks = [];
-      queue.droppedChunks = 0;
-      queue.expectedSequence = 0;
-      queue.readIndex = 0;
-      queue.resetCount += 1;
-      queue.version = version;
-    }
-    const sequence = Number(message.sequence);
-    if (Number.isFinite(sequence)) {
-      if (sequence < queue.expectedSequence) {
-        return;
-      }
-      if (sequence > queue.expectedSequence) {
-        queue.droppedChunks += sequence - queue.expectedSequence;
-        queue.chunks = [];
-        queue.readIndex = 0;
-      }
-      queue.expectedSequence = sequence + 1;
-    }
-    queue.chunks.push(samples);
-    while (queue.chunks.length > 12) {
-      queue.chunks.shift();
-      queue.droppedChunks += 1;
-      queue.readIndex = 0;
-    }
-    this.gpuAdditiveQueues.set(nodeId, queue);
-  }
-
-  readGpuAdditiveQueuedSample(nodeId) {
-    const queue = this.gpuAdditiveQueues.get(nodeId);
-    if (!queue?.chunks?.length) {
-      this.gpuAdditiveUnderruns += 1;
-      if (queue && Number.isFinite(queue.lastSample) && queue.heldSamples < 2048) {
-        queue.heldSamples += 1;
-        if (queue.heldSamples > 128) {
-          queue.heldGain = Math.max(0, (Number(queue.heldGain) || 1) * 0.9975);
-        } else {
-          queue.heldGain = 1;
-        }
-        return queue.lastSample * queue.heldGain;
-      }
-      return null;
-    }
-    const chunk = queue.chunks[0];
-    const sample = Number(chunk[queue.readIndex]) || 0;
-    queue.heldGain = 1;
-    queue.lastSample = sample;
-    queue.heldSamples = 0;
-    queue.readIndex += 1;
-    if (queue.readIndex >= chunk.length) {
-      queue.chunks.shift();
-      queue.readIndex = 0;
-    }
-    return sample;
-  }
-
-  postGpuAdditiveStatus() {
-    const queues = [];
-    for (const [nodeId, queue] of this.gpuAdditiveQueues) {
-      queues.push({
-        nodeId,
-        backend: queue.backend,
-        chunks: queue.chunks.length,
-        droppedChunks: queue.droppedChunks,
-        expectedSequence: queue.expectedSequence,
-        heldGain: queue.heldGain,
-        heldSamples: queue.heldSamples,
-        resetCount: queue.resetCount,
-        samples: queue.chunks.reduce((sum, chunk) => sum + chunk.length, 0) - queue.readIndex,
-        version: queue.version,
-      });
-    }
-    this.port.postMessage({
-      queues,
-      sessionId: this.sessionId,
-      type: "gpuAdditiveStatus",
-      underruns: this.gpuAdditiveUnderruns,
-    });
-    this.gpuAdditiveUnderruns = 0;
-  }
-
   setPlan(plan, message = {}) {
     const patchFingerprint = message.patchFingerprint || plan?.patchFingerprint || "";
     this.patchFingerprint = patchFingerprint;
     this.planSerial = message.planSerial || 0;
     this.sessionId = message.sessionId || 0;
-    this.gpuAdditiveQueues = new Map();
-    this.gpuAdditiveUnderruns = 0;
     this.autoSmoothingSeconds = 0.016;
     this.hostSampleRate = Math.max(1, Number(message.sampleRate) || sampleRate || 44100);
     const requestedRatio = Number(message.oversamplingRatio) ||
@@ -1699,8 +1867,6 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     this.sessionId = message.sessionId || 0;
     this.autoSmoothingSeconds = this.clampAutoSmoothingSeconds(message.autoSmoothingSeconds);
     this.syncNestedAutoSmoothingSeconds(this.autoSmoothingSeconds);
-    this.gpuAdditiveQueues = new Map();
-    this.gpuAdditiveUnderruns = 0;
     let parameterCount = 0;
     for (const node of Array.isArray(nodes) ? nodes : []) {
       const current = this.nodes.get(node.id);
@@ -3337,6 +3503,33 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
 
   additiveOscillatorSample(phase, params = {}, rate = this.engineSampleRate || sampleRate) {
     const safeRate = Math.max(1, Number(rate) || this.engineSampleRate || sampleRate || 44100);
+    if (this.nativeAdditiveOscReady && !params.hasGraphInput) {
+      try {
+        return this.safeFilterNumber(
+          this.nativeAdditiveOsc.soemdsp_additive_osc_sample(
+            phase,
+            Math.max(0, Number(params.frequency) || 0),
+            Math.max(1, Math.min(nodeLiveAdditiveHardMaxHarmonics, Math.round(Number(params.harmonics) || 32))),
+            Math.round(Number(params.waveform) || 0),
+            this.clampValue(Number(params.modA) || 0, 0, 1),
+            this.clampValue(Number(params.harmonicPhaseAdd) || 0, 0, 1),
+            this.clampValue(Number(params.harmonicPhaseMultiply) || 0, 0, 4),
+            this.clampValue(Number(params.level) || 0, 0, 1),
+            this.additiveFilterFrequencyValue(params.dampingFilterFrequency, safeRate),
+            safeRate,
+          ),
+          null,
+        );
+      } catch (error) {
+        this.nativeAdditiveOscReady = false;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "additive_osc",
+          status: "disabled",
+          message: String(error?.message || error || "native Additive Osc failed"),
+        });
+      }
+    }
     const frequency = Math.max(0, Number(params.frequency) || 0);
     const maxHarmonics = Math.max(
       1,
@@ -3400,6 +3593,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       x2: [0, 0, 0, 0, 0],
       y1: [0, 0, 0, 0, 0],
       y2: [0, 0, 0, 0, 0],
+      nativeHandle: 0,
     };
   }
 
@@ -3428,10 +3622,37 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     };
   }
 
+  sineWavetableSample(phaseRadians, frequency, amplitude, sampleRate) {
+    if (this.nativeSineWavetableReady) {
+      try {
+        return {
+          cos: this.safeFilterNumber(
+            this.nativeSineWavetable.soemdsp_sine_wavetable_cos(phaseRadians, frequency, amplitude, sampleRate),
+            null,
+          ),
+          sin: this.safeFilterNumber(
+            this.nativeSineWavetable.soemdsp_sine_wavetable_sin(phaseRadians, frequency, amplitude, sampleRate),
+            null,
+          ),
+        };
+      } catch (error) {
+        this.nativeSineWavetableReady = false;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "sine_wavetable",
+          status: "disabled",
+          message: String(error?.message || error || "native SinCos failed"),
+        });
+      }
+    }
+    return nodeLiveSineCosWavetableSample(phaseRadians, frequency, amplitude, sampleRate);
+  }
+
   createSlewLimiterState() {
     return {
       initialized: false,
       out: 0,
+      nativeHandle: 0,
     };
   }
 
@@ -3478,6 +3699,9 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       lfoVariationState: 0,
       position: 0,
       wet: 0,
+      nativeHandle: 0,
+      nativeSeed: 0,
+      nativeSeedNodeId: "",
     };
   }
 
@@ -3487,6 +3711,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       held: 0,
       lastTrigger: 0,
       noise: this.createNoiseGeneratorChannelState(),
+      nativeHandle: 0,
     };
   }
 
@@ -3534,6 +3759,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       out: 0,
       secondsPassed: 0,
       state: "off",
+      nativeHandle: 0,
     };
   }
 
@@ -3544,6 +3770,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       releaseDecrement: 0,
       secondsPassed: 0,
       state: "off",
+      nativeHandle: 0,
     };
   }
 
@@ -3558,6 +3785,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       releaseIncrement: 0,
       secondsPassed: 0,
       state: "off",
+      nativeHandle: 0,
     };
   }
 
@@ -3580,6 +3808,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       currentSlewedValue: 0,
       holdCounter: 0,
       out: 0,
+      nativeHandle: 0,
     };
   }
 
@@ -3666,6 +3895,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       out: 0,
       seed: 0,
       seedKey: "",
+      nativeHandle: 0,
     };
   }
 
@@ -4576,6 +4806,37 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   }
 
   cookbookFilterSample(state, input, mode, frequency, q, gainDb, stages, rate = sampleRate) {
+    if (this.nativeCookbookFilterReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeCookbookFilter.soemdsp_cookbook_filter_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativeCookbookFilter.soemdsp_cookbook_filter_sample(
+              state.nativeHandle,
+              this.safeFilterNumber(input, state),
+              Math.round(this.clampValue(Number(mode) || 0, 0, 9)),
+              Number(frequency) || 1000,
+              Number(q) || 1,
+              Number(gainDb) || 0,
+              Number(stages) || 2,
+              Math.max(1, Number(rate) || sampleRate || 44100),
+            ),
+            state,
+          );
+        }
+      } catch (error) {
+        this.nativeCookbookFilterReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "cookbook_filter",
+          status: "disabled",
+          message: String(error?.message || error || "native Cookbook Filter failed"),
+        });
+      }
+    }
     const stageCount = this.cookbookFilterStageCount(stages);
     if (!state || stageCount <= 0 || Math.round(Number(mode) || 0) === 0) {
       return Number(input) || 0;
@@ -4746,7 +5007,37 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
 
   slewLimiterSample(state, input, upTime, downTime, rate = sampleRate) {
     const safeRate = Math.max(1, Number(rate) || sampleRate || 44100);
-    const target = this.safeFilterNumber(input, state);
+    const safeInput = this.safeFilterNumber(input, state);
+    if (this.nativeSlewLimiterReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeSlewLimiter.soemdsp_slew_limiter_create();
+        }
+        if (state.nativeHandle) {
+          state.initialized = true;
+          return this.safeFilterNumber(
+            this.nativeSlewLimiter.soemdsp_slew_limiter_sample(
+              state.nativeHandle,
+              safeInput,
+              Math.max(0, this.safeFilterNumber(upTime, state)),
+              Math.max(0, this.safeFilterNumber(downTime, state)),
+              safeRate,
+            ),
+            state,
+          );
+        }
+      } catch (error) {
+        this.nativeSlewLimiterReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "slew_limiter",
+          status: "disabled",
+          message: String(error?.message || error || "native Slew Limiter failed"),
+        });
+      }
+    }
+    const target = safeInput;
     if (!state.initialized) {
       state.initialized = true;
       state.out = target;
@@ -4958,6 +5249,50 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
 
   delayEffectSample(state, input, params, rateHz = sampleRate, nodeId = "") {
     const safeRate = Math.max(1, Number(rateHz) || 44100);
+    if (this.nativeDelayEffectReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeDelayEffect.soemdsp_delay_effect_create();
+        }
+        if (state.nativeHandle) {
+          if (state.nativeSeedNodeId !== nodeId) {
+            state.nativeSeed = this.stableSeed(`${nodeId}:delayVariation`);
+            state.nativeSeedNodeId = nodeId;
+          }
+          const out = this.safeFilterNumber(
+            this.nativeDelayEffect.soemdsp_delay_effect_sample(
+              state.nativeHandle,
+              this.safeFilterNumber(input, null),
+              this.clampValue(this.safeFilterNumber(params.time, null), 0.001, 4.25),
+              this.clampValue(this.safeFilterNumber(params.feedback, null), 0, 0.95),
+              this.clampValue(this.safeFilterNumber(params.mix, null), 0, 1),
+              this.clampValue(this.safeFilterNumber(params.level, null), 0, 2),
+              this.clampValue(this.safeFilterNumber(params.modAmount, null), 0, 0.5),
+              this.clampValue(this.safeFilterNumber(params.modRate, null), 0, 90),
+              this.clampValue(this.safeFilterNumber(params.modVariation, null), 0, 1),
+              Math.round(this.safeFilterNumber(params.mode, null)) >= 1 ? 1 : 0,
+              state.nativeSeed,
+              safeRate,
+            ),
+            null,
+          );
+          const wet = this.safeFilterNumber(
+            this.nativeDelayEffect.soemdsp_delay_effect_last_wet(state.nativeHandle),
+            null,
+          );
+          return { Out: out, Wet: wet };
+        }
+      } catch (error) {
+        this.nativeDelayEffectReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "delay_effect",
+          status: "disabled",
+          message: String(error?.message || error || "native Delay Effect failed"),
+        });
+      }
+    }
     const maxDelaySeconds = 4.25;
     const requiredSize = Math.max(2, Math.ceil(safeRate * maxDelaySeconds) + 2);
     if (!state.buffer || state.bufferSize !== requiredSize) {
@@ -5008,6 +5343,250 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       nativeSampleRate: 0,
       idleCounter: 0,
       isIdle: false,
+      // Only created lazily if the native WASM SIMD module ever fails to
+      // instantiate (see sabrinaReverbSample) -- a hardware/runtime without
+      // WASM SIMD128 support, not an ordinary code path.
+      jsState: null,
+    };
+  }
+
+  // ---- Sabrina Reverb: non-SIMD JS fallback -------------------------------
+  // Ported directly from sabrina_reverb.cpp's OWN scalar reference path
+  // (delaySample/diffuseSample/sabrinaProcessBlockScalar -- "the pre-SIMD
+  // algorithm, still present and unused by the live per-sample API" per that
+  // file's comments) rather than re-derived from the SIMD kernels, so this
+  // is a faithful port of an already-verified-equivalent implementation, not
+  // a fresh guess at matching behavior. Only exercised when the native WASM
+  // module fails to instantiate (see sabrinaReverbSample below) -- i.e. on a
+  // runtime without WASM SIMD128 support.
+  sabrinaReverbFinite(value) {
+    return Number.isFinite(value) && value > -1.0e12 && value < 1.0e12;
+  }
+
+  sabrinaReverbParabol(value) {
+    const wrapped = value - Math.floor(value);
+    const fit = wrapped * 2.0 - 1.0;
+    return 4.0 * fit * (1.0 - Math.abs(fit));
+  }
+
+  createSabrinaReverbDelay() {
+    return {
+      buffer: new Float32Array(192000),
+      driver: 0,
+      rndNext: 0,
+      feedback: 0,
+      rndAcc: 0,
+      offset: 0,
+      modInc: 0,
+      modSpeed: 0,
+      lfopercent: 0,
+      rndOffset: 0,
+      rndMod: 0,
+    };
+  }
+
+  sabrinaReverbRnd(delay) {
+    delay.rndNext = (delay.rndNext + 109) % 123094;
+    delay.rndAcc = this.sabrinaReverbParabol(
+      this.sabrinaReverbParabol((delay.rndNext + delay.rndAcc + 10.0) * 134987.489798 + 1987.19687) * 1987.4987 + 98497.19879,
+    );
+    return delay.rndAcc * 0.5 + 0.5;
+  }
+
+  sabrinaReverbSetOffsetSize(delay, size, maxDelaySize) {
+    delay.offset = maxDelaySize * delay.rndOffset * (size * 0.1 + 0.0000001) + 1.0;
+  }
+
+  sabrinaReverbInitializeMod(delay, lfoSeconds, lfoVariation, sampleRate) {
+    const seconds = lfoSeconds + delay.rndMod * lfoVariation;
+    delay.modSpeed = (1.0 / (seconds > 0.000001 ? seconds : 0.000001)) / sampleRate;
+  }
+
+  sabrinaReverbInitializeDelay(delay, seed, sampleRate) {
+    delay.buffer.fill(0);
+    delay.driver = 0;
+    delay.feedback = 0;
+    delay.rndNext = ((seed % 123094) + 123094) % 123094;
+    delay.rndAcc = 0;
+    this.sabrinaReverbRnd(delay);
+    this.sabrinaReverbRnd(delay);
+    this.sabrinaReverbRnd(delay);
+    delay.rndOffset = this.sabrinaReverbRnd(delay);
+    delay.rndMod = this.sabrinaReverbRnd(delay);
+    delay.modInc = 0;
+    delay.lfopercent = 0;
+    this.sabrinaReverbSetOffsetSize(delay, 0.06, sampleRate * 4.0);
+    this.sabrinaReverbInitializeMod(delay, 1.0, 0.001, sampleRate);
+  }
+
+  sabrinaReverbReadDelay(delay, where) {
+    const size = delay.buffer.length;
+    let wrapped = where % size;
+    if (wrapped < 0) {
+      wrapped += size;
+    }
+    const before = Math.floor(wrapped);
+    const after = (before + 1) % size;
+    const mix = wrapped - before;
+    return delay.buffer[before] * (1.0 - mix) + delay.buffer[after] * mix;
+  }
+
+  sabrinaReverbDelaySample(delay, input) {
+    const safeInput = this.sabrinaReverbFinite(input) ? input : 0.0;
+    delay.modInc += delay.modSpeed;
+    const lfo = this.sabrinaReverbParabol(delay.modInc) * 0.5 + 0.5;
+    const readPosition = delay.driver - delay.offset - delay.offset * lfo * delay.lfopercent;
+    delay.driver = (delay.driver + 1) % delay.buffer.length;
+    const delayed = this.sabrinaReverbReadDelay(delay, readPosition);
+    delay.buffer[delay.driver] = safeInput;
+    return this.sabrinaReverbFinite(delayed) ? delayed : 0.0;
+  }
+
+  sabrinaReverbDiffuseSample(delay, input) {
+    const safeInput = this.sabrinaReverbFinite(input) ? input : 0.0;
+    delay.modInc += delay.modSpeed;
+    const lfo = this.sabrinaReverbParabol(delay.modInc) * 0.5 + 0.5;
+    const readPosition = delay.driver - delay.offset - delay.offset * lfo * delay.lfopercent;
+    delay.driver = (delay.driver + 1) % delay.buffer.length;
+    const delayed = this.sabrinaReverbReadDelay(delay, readPosition);
+    delay.buffer[delay.driver] = this.clampValue((0.0 - safeInput) - delayed * delay.feedback, -16.0, 16.0);
+    const output = safeInput * delay.feedback - delayed * (1.0 - delay.feedback * delay.feedback);
+    return this.sabrinaReverbFinite(output) ? output : 0.0;
+  }
+
+  sabrinaReverbReseedDelays(state, seed) {
+    state.seed = seed;
+    for (let index = 0; index < 14; index += 1) {
+      this.sabrinaReverbInitializeDelay(state.delays[index], index * 137 + 7 + seed * 9973, state.sampleRate);
+    }
+  }
+
+  sabrinaReverbApplyDelayGeometry(state) {
+    const maxDelaySize = state.sampleRate * 4.0;
+    const lfoSpeed = ((1.0 - state.smoothedLfoBaseSpeed) * 1.95 + 0.5) * 0.5;
+    const lfoVariation = (1.0 - state.smoothedLfoVariation) * 0.25;
+    const diffusionSizeFactor = state.smoothedDiffusionSize * 0.1 + 0.0000001;
+    const sharedFeedback = state.diffusionAmount;
+    const sharedLfopercent = state.smoothedLfoAmplitude * 0.1;
+    for (let index = 0; index < 12; index += 1) {
+      const delay = state.delays[index];
+      // Deliberately not sabrinaReverbSetOffsetSize here -- that helper's
+      // "size" arg gets a 0.1 folded in internally, and diffusionSizeFactor
+      // already has that same 0.1 folded in too (matches applyDelayGeometry's
+      // C++ source), so this calls the low-level formula directly instead of
+      // applying the 0.1 factor twice.
+      delay.offset = maxDelaySize * diffusionSizeFactor * delay.rndOffset + 1.0;
+      const seconds = lfoSpeed + delay.rndMod * lfoVariation;
+      const safeSeconds = Math.max(seconds, 0.000001);
+      delay.modSpeed = (1.0 / safeSeconds) / state.sampleRate;
+      delay.feedback = sharedFeedback;
+      delay.lfopercent = sharedLfopercent;
+    }
+    for (let index = 12; index < 14; index += 1) {
+      const delay = state.delays[index];
+      delay.offset = (maxDelaySize - 2.0) * state.smoothedDelaySize * 0.1 + 1.0;
+      delay.lfopercent = state.smoothedLfoAmplitude * 0.1;
+      this.sabrinaReverbInitializeMod(delay, lfoSpeed, lfoVariation, state.sampleRate);
+    }
+  }
+
+  sabrinaReverbSmoothingNeedsWork(state) {
+    const epsilon = 1e-6;
+    const near = (a, b) => Math.abs(a - b) < epsilon;
+    return !(
+      near(state.smoothedDiffusionSize, state.diffusionSize) &&
+      near(state.smoothedDelaySize, state.delaySize) &&
+      near(state.smoothedLfoAmplitude, state.lfoAmplitude) &&
+      near(state.smoothedLfoBaseSpeed, state.lfoBaseSpeed) &&
+      near(state.smoothedLfoVariation, state.lfoVariation)
+    );
+  }
+
+  sabrinaReverbAdvanceSmoothing(state) {
+    if (!this.sabrinaReverbSmoothingNeedsWork(state)) {
+      return;
+    }
+    const alpha = state.paramSmoothAlpha;
+    state.smoothedDiffusionSize += (state.diffusionSize - state.smoothedDiffusionSize) * alpha;
+    state.smoothedDelaySize += (state.delaySize - state.smoothedDelaySize) * alpha;
+    state.smoothedLfoAmplitude += (state.lfoAmplitude - state.smoothedLfoAmplitude) * alpha;
+    state.smoothedLfoBaseSpeed += (state.lfoBaseSpeed - state.smoothedLfoBaseSpeed) * alpha;
+    state.smoothedLfoVariation += (state.lfoVariation - state.smoothedLfoVariation) * alpha;
+    this.sabrinaReverbApplyDelayGeometry(state);
+  }
+
+  createSabrinaReverbJsState(sampleRate) {
+    const safeRate = this.clampValue(Number(sampleRate) || 44100, 1, 192000);
+    const state = {
+      delays: Array.from({ length: 14 }, () => this.createSabrinaReverbDelay()),
+      sampleRate: safeRate,
+      ch0: 0,
+      ch1: 0,
+      lastWet: 0,
+      mix: 0.43,
+      diffusionSize: 0.35,
+      diffusionAmount: 0.70,
+      delaySize: 0.02,
+      recycle: 0.70,
+      lfoAmplitude: 0.07,
+      lfoBaseSpeed: 0.83,
+      lfoVariation: 0.001,
+      seed: 0,
+      smoothedDiffusionSize: 0.35,
+      smoothedDelaySize: 0.02,
+      smoothedLfoAmplitude: 0.07,
+      smoothedLfoBaseSpeed: 0.83,
+      smoothedLfoVariation: 0.001,
+      paramSmoothAlpha: 1.0 - Math.exp(-1.0 / (0.05 * safeRate)),
+    };
+    this.sabrinaReverbReseedDelays(state, 0);
+    this.sabrinaReverbApplyDelayGeometry(state);
+    return state;
+  }
+
+  sabrinaReverbJsSample(state, leftInput, rightInput, params, rateHz) {
+    const safeRate = this.clampValue(Number(rateHz) || 44100, 1, 192000);
+    if (state.sampleRate !== safeRate) {
+      Object.assign(state, this.createSabrinaReverbJsState(safeRate));
+    }
+    state.mix = this.clampValue(this.safeFilterNumber(params.mix, null), 0, 1);
+    state.diffusionSize = this.clampValue(this.safeFilterNumber(params.diffusionSize, null), 0, 1);
+    state.diffusionAmount = this.clampValue(this.safeFilterNumber(params.diffusionAmount, null), 0, 0.98);
+    state.delaySize = this.clampValue(this.safeFilterNumber(params.delaySize, null), 0, 1);
+    state.recycle = this.clampValue(this.safeFilterNumber(params.recycle, null), 0, 0.98);
+    state.lfoAmplitude = this.clampValue(this.safeFilterNumber(params.lfoAmplitude, null), 0, 1);
+    state.lfoBaseSpeed = this.clampValue(this.safeFilterNumber(params.lfoBaseSpeed, null), 0, 1);
+    state.lfoVariation = this.clampValue(this.safeFilterNumber(params.lfoVariation, null), 0, 1);
+    const seedInt = Math.round(this.safeFilterNumber(params.seed, null) ?? 0);
+    if (seedInt !== state.seed) {
+      this.sabrinaReverbReseedDelays(state, seedInt);
+    }
+
+    this.sabrinaReverbAdvanceSmoothing(state);
+    const dryLeft = this.sabrinaReverbFinite(leftInput) ? leftInput : 0.0;
+    const dryRight = this.sabrinaReverbFinite(rightInput) ? rightInput : dryLeft;
+    const preLeft = this.sabrinaReverbDelaySample(state.delays[12], state.ch1);
+    const preRight = this.sabrinaReverbDelaySample(state.delays[13], state.ch0);
+    let left = dryLeft + preLeft * state.recycle;
+    let right = dryRight + preRight * state.recycle;
+    for (let index = 0; index < 6; index += 1) {
+      const outLeft = this.sabrinaReverbDiffuseSample(state.delays[index * 2], left);
+      const outRight = this.sabrinaReverbDiffuseSample(state.delays[index * 2 + 1], right);
+      left = outLeft;
+      right = outRight;
+    }
+    state.ch0 = this.sabrinaReverbFinite(left) ? this.clampValue(left, -16.0, 16.0) : 0.0;
+    state.ch1 = this.sabrinaReverbFinite(right) ? this.clampValue(right, -16.0, 16.0) : 0.0;
+    const mixLeft = state.ch0 * state.mix + dryLeft * (1.0 - state.mix);
+    const mixRight = state.ch1 * state.mix + dryRight * (1.0 - state.mix);
+    state.lastWet = (state.ch0 + state.ch1) * 0.5;
+    return {
+      "Left Dry": dryLeft,
+      "Mono Dry": (dryLeft + dryRight) * 0.5,
+      "Right Dry": dryRight,
+      "Left Mix": mixLeft,
+      "Mono Mix": (mixLeft + mixRight) * 0.5,
+      "Right Mix": mixRight,
     };
   }
 
@@ -5256,12 +5835,17 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   sabrinaReverbSample(state, leftInput, rightInput, params, rateHz = sampleRate, frame = 0) {
     const dryLeft = this.safeFilterNumber(leftInput, null);
     const dryRight = this.safeFilterNumber(rightInput, null);
-    const dryMono = (dryLeft + dryRight) * 0.5;
     const nativeOutput = this.nativeSabrinaReverbSample(state, leftInput, rightInput, params, rateHz, frame);
     if (nativeOutput) {
       return nativeOutput;
     }
-    return { "Left Dry": dryLeft, "Mono Dry": dryMono, "Right Dry": dryRight, "Left Mix": dryLeft, "Mono Mix": dryMono, "Right Mix": dryRight };
+    // Native WASM SIMD module failed to instantiate (runtime without WASM
+    // SIMD128 support) -- fall back to a JS port of the reverb's own scalar
+    // reference algorithm instead of a dry passthrough.
+    if (!state.jsState) {
+      state.jsState = this.createSabrinaReverbJsState(rateHz);
+    }
+    return this.sabrinaReverbJsSample(state.jsState, dryLeft, dryRight, params, rateHz);
   }
 
   sampleHoldSample(state, input, trigger, threshold, sampleFrequency, sampleRate, hasInConnected, nodeId) {
@@ -5273,6 +5857,35 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     const safeThreshold = this.safeFilterNumber(threshold, null);
     const safeFreq = Math.max(0, Number(sampleFrequency) || 0);
     const safeRate = Math.max(1, Number(sampleRate) || 44100);
+    if (this.nativeSampleHoldReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeSampleHold.soemdsp_sample_hold_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativeSampleHold.soemdsp_sample_hold_sample(
+              state.nativeHandle,
+              safeInput,
+              safeTrigger,
+              safeThreshold,
+              safeFreq,
+              safeRate,
+            ),
+            null,
+          );
+        }
+      } catch (error) {
+        this.nativeSampleHoldReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "sample_hold",
+          status: "disabled",
+          message: String(error?.message || error || "native Sample & Hold failed"),
+        });
+      }
+    }
     let internalFire = false;
     if (safeFreq > 0) {
       state.clockPhase += safeFreq / safeRate;
@@ -5446,6 +6059,47 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       velocity: read("velocity", 1, 0, 1),
       velocitySensitivity: read("velocitySensitivity", 0, 0, 1),
     };
+
+    if (this.nativePluckEnvelopeReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativePluckEnvelope.soemdsp_pluck_envelope_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativePluckEnvelope.soemdsp_pluck_envelope_sample(
+              state.nativeHandle,
+              safeTrigger,
+              safeRelease,
+              values.attackFeedback,
+              values.autoReleaseTime,
+              values.decay,
+              values.decayModCurve,
+              values.decayModEnd,
+              values.decayModFrequency,
+              values.decayModStart,
+              values.delayTime,
+              values.endingDecay,
+              values.level,
+              values.releaseFeedback,
+              values.velocity,
+              values.velocitySensitivity,
+              safeRate,
+            ),
+            null,
+          );
+        }
+      } catch (error) {
+        this.nativePluckEnvelopeReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "pluck_envelope",
+          status: "disabled",
+          message: String(error?.message || error || "native Pluck Envelope failed"),
+        });
+      }
+    }
 
     if (state.lastTrigger <= 0 && safeTrigger > 0) {
       this.pluckTriggerAttack(state, values, safeRate);
@@ -5635,8 +6289,39 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   }
 
   randomWalkSample(state, params, rate = sampleRate, nodeId = "") {
-    this.resetSeededState(state, nodeId, params.seed, "randomWalk");
     const safeRate = Math.max(1, Number(rate) || sampleRate || 44100);
+    if (this.nativeRandomWalkReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeRandomWalk.soemdsp_random_walk_create();
+        }
+        if (state.nativeHandle) {
+          const seedHash = this.stableSeed(this.seededKey(nodeId, params.seed, "randomWalk"));
+          return this.safeFilterNumber(
+            this.nativeRandomWalk.soemdsp_random_walk_sample(
+              state.nativeHandle,
+              Math.max(0, Math.min(3, Math.round(this.safeFilterNumber(params.method, null)))),
+              Math.max(0, this.safeFilterNumber(params.frequency, null)),
+              Math.max(0, this.safeFilterNumber(params.jitter, null)),
+              this.safeFilterNumber(params.level, null),
+              seedHash,
+              safeRate,
+            ),
+            null,
+          );
+        }
+      } catch (error) {
+        this.nativeRandomWalkReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "random_walk",
+          status: "disabled",
+          message: String(error?.message || error || "native Random Walk failed"),
+        });
+      }
+    }
+    this.resetSeededState(state, nodeId, params.seed, "randomWalk");
     const method = Math.max(0, Math.min(3, Math.round(this.safeFilterNumber(params.method, null))));
     const frequency = Math.max(0, this.safeFilterNumber(params.frequency, null));
     const jitter = Math.max(0, this.safeFilterNumber(params.jitter, null));
@@ -5864,6 +6549,42 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     const safeRate = Math.max(1, rate || sampleRate || 44100);
     const period = 1 / safeRate;
 
+    if (this.nativeExpAdsrReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeExpAdsr.soemdsp_exp_adsr_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativeExpAdsr.soemdsp_exp_adsr_sample(
+              state.nativeHandle,
+              safeGate,
+              delay,
+              attack,
+              decay,
+              sustain,
+              release,
+              attackShape,
+              releaseShape,
+              level,
+              looping ? 1 : 0,
+              safeRate,
+            ),
+            null,
+          );
+        }
+      } catch (error) {
+        this.nativeExpAdsrReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "exp_adsr",
+          status: "disabled",
+          message: String(error?.message || error || "native Exp ADSR failed"),
+        });
+      }
+    }
+
     if (state.lastGate <= 0 && safeGate > 0) {
       this.expAdsrTriggerAttack(state, delay, attack, safeRate);
     } else if (state.lastGate > 0 && safeGate <= 0) {
@@ -5954,6 +6675,40 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
     const looping = this.safeFilterNumber(params.loop, null) >= 0.5;
     const safeRate = Math.max(1, rate || sampleRate || 44100);
     const period = 1 / safeRate;
+
+    if (this.nativeLinearEnvelopeReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeLinearEnvelope.soemdsp_linear_envelope_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativeLinearEnvelope.soemdsp_linear_envelope_sample(
+              state.nativeHandle,
+              safeGate,
+              delay,
+              attack,
+              decay,
+              sustain,
+              release,
+              level,
+              looping ? 1 : 0,
+              safeRate,
+            ),
+            null,
+          );
+        }
+      } catch (error) {
+        this.nativeLinearEnvelopeReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "linear_envelope",
+          status: "disabled",
+          message: String(error?.message || error || "native Linear Envelope failed"),
+        });
+      }
+    }
 
     if (state.lastGate <= 0 && safeGate > 0) {
       this.linearEnvelopeTriggerAttack(state, delay, attack, safeRate);
@@ -6107,6 +6862,35 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   }
 
   flowerChildEnvelopeFollowerSample(state, input, params, rate = sampleRate) {
+    if (this.nativeFlowerChildEnvelopeFollowerReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeFlowerChildEnvelopeFollower.soemdsp_flower_child_envelope_follower_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativeFlowerChildEnvelopeFollower.soemdsp_flower_child_envelope_follower_sample(
+              state.nativeHandle,
+              this.safeFilterNumber(input, null),
+              this.safeFilterNumber(params.attack, null),
+              this.safeFilterNumber(params.hold, null),
+              this.safeFilterNumber(params.decay, null),
+              Math.max(1, Number(rate) || sampleRate || 44100),
+            ),
+            null,
+          );
+        }
+      } catch (error) {
+        this.nativeFlowerChildEnvelopeFollowerReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "flower_child_envelope_follower",
+          status: "disabled",
+          message: String(error?.message || error || "native Flower Child Envelope Follower failed"),
+        });
+      }
+    }
     const target = this.clampValue(Math.abs(this.safeFilterNumber(input, null)), 0, 1);
     const attackSamples = this.flowerChildSecondsToSamples(this.safeFilterNumber(params.attack, null), rate);
     const holdSamples = this.flowerChildSecondsToSamples(this.safeFilterNumber(params.hold, null), rate);
@@ -6207,6 +6991,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       x: 0.1,
       y: 0,
       z: 0,
+      nativeHandle: 0,
     };
   }
 
@@ -6218,6 +7003,60 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
 
   lorenzAttractorSample(options = {}) {
     const state = options.state || this.createLorenzAttractorState();
+    if (this.nativeLorenzAttractorReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeLorenzAttractor.soemdsp_lorenz_attractor_create();
+        }
+        if (state.nativeHandle) {
+          const resetActive = Number(options.reset) > 0.5 ? 1 : 0;
+          const speed = Math.max(0, Number(options.speed) || 0);
+          const sigma = Math.max(0, Number(options.sigma) || 10);
+          const rho = Number.isFinite(Number(options.rho)) ? Number(options.rho) : 28;
+          const beta = Math.max(0, Number(options.beta) || 8 / 3);
+          const sampleRateValue = Math.max(1, Number(options.sampleRate) || sampleRate || 44100);
+          this.nativeLorenzAttractor.soemdsp_lorenz_attractor_sample(
+            state.nativeHandle,
+            resetActive,
+            speed,
+            sigma,
+            rho,
+            beta,
+            sampleRateValue,
+          );
+          const normalizedX = this.safeFilterNumber(this.nativeLorenzAttractor.soemdsp_lorenz_attractor_x(state.nativeHandle), null);
+          const normalizedY = this.safeFilterNumber(this.nativeLorenzAttractor.soemdsp_lorenz_attractor_y(state.nativeHandle), null);
+          const normalizedZ = this.safeFilterNumber(this.nativeLorenzAttractor.soemdsp_lorenz_attractor_z(state.nativeHandle), null);
+          const rotate = (Number(options.rotate) || 0) * Math.PI * 2;
+          const cosRotate = Math.cos(rotate);
+          const sinRotate = Math.sin(rotate);
+          const depth = this.clampValue(Number(options.zDepth) || 0, 0, 1);
+          const depthScale = 1 + normalizedZ * depth * 0.35;
+          const scale = Math.max(0, Number(options.scale) || 1) * depthScale;
+          const x = (normalizedX * cosRotate - normalizedY * sinRotate) * scale;
+          const y = (normalizedX * sinRotate + normalizedY * cosRotate) * scale;
+          const z = normalizedZ * scale;
+          return {
+            x: this.clampValue(x, -1, 1),
+            y: this.clampValue(y, -1, 1),
+            z: this.clampValue(z, -1, 1),
+          };
+        }
+      } catch (error) {
+        this.nativeLorenzAttractorReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "lorenz_attractor",
+          status: "disabled",
+          message: String(error?.message || error || "native Lorenz Attractor failed"),
+        });
+      }
+    }
+    return this.lorenzAttractorSampleJs(state, options);
+  }
+
+  lorenzAttractorSampleJs(state, options = {}) {
     const resetHigh = Number(options.reset) > 0.5;
     if (resetHigh && !state.resetWasHigh) {
       this.resetLorenzAttractorState(state);
@@ -7944,10 +8783,44 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       arpIndex: 0,
       slots: [0, 0, 0, 0],
       slotsActive: [false, false, false, false],
+      nativeHandle: 0,
     };
   }
 
   chordMemorySample(state, options = {}) {
+    if (this.nativeChordMemoryReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeChordMemory.soemdsp_chord_memory_create();
+        }
+        if (state.nativeHandle) {
+          const gate = this.nativeChordMemory.soemdsp_chord_memory_sample(
+            state.nativeHandle,
+            Number(options.latch) || 0,
+            Number(options.clear) || 0,
+            Number(options.advance) || 0,
+            Number(options.pitch) || 0,
+          );
+          return {
+            "Note 1": this.safeFilterNumber(this.nativeChordMemory.soemdsp_chord_memory_note(state.nativeHandle, 0), null),
+            "Note 2": this.safeFilterNumber(this.nativeChordMemory.soemdsp_chord_memory_note(state.nativeHandle, 1), null),
+            "Note 3": this.safeFilterNumber(this.nativeChordMemory.soemdsp_chord_memory_note(state.nativeHandle, 2), null),
+            "Note 4": this.safeFilterNumber(this.nativeChordMemory.soemdsp_chord_memory_note(state.nativeHandle, 3), null),
+            Arp: this.safeFilterNumber(this.nativeChordMemory.soemdsp_chord_memory_arp(state.nativeHandle), null),
+            Gate: gate,
+          };
+        }
+      } catch (error) {
+        this.nativeChordMemoryReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "chord_memory",
+          status: "disabled",
+          message: String(error?.message || error || "native Chord Memory failed"),
+        });
+      }
+    }
     const latchHigh = Number(options.latch) > 0;
     const clearHigh = Number(options.clear) > 0;
     const advanceHigh = Number(options.advance) > 0;
@@ -7988,10 +8861,43 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   }
 
   createTuringMachineState() {
-    return { clockWasHigh: false, resetWasHigh: false, register: 0 };
+    return { clockWasHigh: false, resetWasHigh: false, register: 0, nativeHandle: 0 };
   }
 
   turingMachineSample(state, options = {}) {
+    if (this.nativeTuringMachineReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeTuringMachine.soemdsp_turing_machine_create();
+        }
+        if (state.nativeHandle) {
+          const level = Number(options.level) || 0;
+          const cv = this.nativeTuringMachine.soemdsp_turing_machine_sample(
+            state.nativeHandle,
+            Number(options.clock) || 0,
+            Number(options.reset) || 0,
+            Math.round(Number(options.length) || 8),
+            this.clampValue(Number(options.probability) || 0, 0, 1),
+            level,
+            Math.random(),
+          );
+          return {
+            CV: this.safeFilterNumber(cv, null),
+            Scale: this.nativeTuringMachine.soemdsp_turing_machine_scale(state.nativeHandle),
+            Gate: this.safeFilterNumber(this.nativeTuringMachine.soemdsp_turing_machine_gate(state.nativeHandle, level), null),
+          };
+        }
+      } catch (error) {
+        this.nativeTuringMachineReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "turing_machine",
+          status: "disabled",
+          message: String(error?.message || error || "native Turing Machine failed"),
+        });
+      }
+    }
     const clockHigh = Number(options.clock) > 0;
     const resetHigh = Number(options.reset) > 0;
     const length = Math.max(1, Math.min(16, Math.round(Number(options.length) || 8)));
@@ -8496,7 +9402,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
           frameValues,
         ) + ampInput);
         const phaseIncrement = pitchedFrequency / safeRate;
-        value = nodeLiveSineCosWavetableSample(phase + phaseOffset, pitchedFrequency, amplitude, safeRate);
+        value = this.sineWavetableSample(phase + phaseOffset, pitchedFrequency, amplitude, safeRate);
         this.phases.set(
           nodeId,
           this.wrapValue(phase + Math.PI * 2 * phaseIncrement, 0, Math.PI * 2),
@@ -8615,12 +9521,12 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
           (this.graphInputConnections.get(this.graphInputKey(nodeId, "Damping Graph")) || []).length > 0 ||
           (this.graphInputConnections.get(this.graphInputKey(nodeId, "Phase Graph")) || []).length > 0
         );
-        const queuedAdditiveSample = node?.type === "gpuAdditiveOsc" && !hasGraphInput
-          ? this.readGpuAdditiveQueuedSample(nodeId)
-          : null;
-        const additiveSample = queuedAdditiveSample !== null
-          ? queuedAdditiveSample
-          : this.additiveOscillatorSample(
+        // gpuAdditiveOsc previously had a GPU/WebGL queued-sample precompute
+        // shortcut here (readGpuAdditiveQueuedSample) -- reported as badly
+        // distorted/non-functional. Both oscillator types now go through the
+        // exact same additive-sum path (native WASM when available), which
+        // removes that broken code path entirely rather than trying to fix it.
+        const additiveSample = this.additiveOscillatorSample(
             phase + phaseOffset,
             {
               frequency: pitchedFrequency,
@@ -8629,6 +9535,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
               harmonics: this.readEffectiveParameter(node, "harmonics", 32, frame, frames, frameValues),
               harmonicPhaseAdd: this.readEffectiveParameter(node, "harmonicPhaseAdd", 0, frame, frames, frameValues),
               harmonicPhaseMultiply: this.readEffectiveParameter(node, "harmonicPhaseMultiply", 0, frame, frames, frameValues),
+              hasGraphInput,
               level: this.readEffectiveParameter(node, "level", 0.35, frame, frames, frameValues),
               modA: this.readEffectiveParameter(node, "modA", 0.5, frame, frames, frameValues),
               phaseGraphValueAt: (x) => graphInputValue(nodeId, "Phase Graph", x, 0),
@@ -10018,7 +10925,6 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       this.meterPeak = Math.max(this.meterPeak, Math.abs(left), Math.abs(right));
       this.meterSquareSum += (left * left + right * right) * 0.5;
       this.meterSamples += 1;
-      this.gpuAdditiveStatusCounter += 1;
       for (let channelIndex = 0; channelIndex < output.length; channelIndex += 1) {
         output[channelIndex][frame] = channelIndex === 0 ? left : right;
       }
@@ -10084,10 +10990,6 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       this.speakerProtectionPeak = 0;
       this.meterSamples = 0;
       this.meterSquareSum = 0;
-    }
-    if (this.gpuAdditiveStatusCounter >= sampleRate / 20) {
-      this.gpuAdditiveStatusCounter = 0;
-      this.postGpuAdditiveStatus();
     }
     return true;
   }
