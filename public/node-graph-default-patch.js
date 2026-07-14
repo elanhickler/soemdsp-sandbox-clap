@@ -45,9 +45,6 @@ function createNodeGraphPatchNode(type, options = {}) {
   if (type === "moduleGroup") {
     node.moduleGroup = normalizeNodeGraphModuleGroup(options.moduleGroup);
   }
-  if (type === "clapPlugin") {
-    node.clap = normalizeNodeGraphClapPluginBinding(options.clap);
-  }
   return node;
 }
 

@@ -87,24 +87,6 @@ function nodeGraphBuildLiveParameterNodes(activeNodeIds = null) {
           : nodeGraphParameterFallback(node.type, parameter.key);
         paramMeta[parameter.key] = nodeGraphReadPatchParameterMetadata(node, parameter.key);
       }
-      if (node.type === "clapPlugin") {
-        for (const [key, metadata] of Object.entries(node.paramMeta || {})) {
-          if (Object.hasOwn(paramMeta, key)) {
-            continue;
-          }
-          const normalizedMetadata = normalizeNodeGraphPatchParameterMetadata(node.type, key, metadata);
-          if (!normalizedMetadata) {
-            continue;
-          }
-          paramMeta[key] = normalizedMetadata;
-          params[key] = normalizeNodeGraphPatchParameter(
-            node.type,
-            key,
-            Object.hasOwn(node.params || {}, key) ? node.params[key] : normalizedMetadata.def,
-            normalizedMetadata,
-          );
-        }
-      }
       const runtimeNode = {
         id: node.id,
         paramMeta,
@@ -119,9 +101,6 @@ function nodeGraphBuildLiveParameterNodes(activeNodeIds = null) {
         if (runtimeNode.moduleGroup.sourcePatch) {
           runtimeNode.moduleGroupPlan = nodeGraphBuildLivePlanForPatch(runtimeNode.moduleGroup.sourcePatch);
         }
-      }
-      if (node.type === "clapPlugin") {
-        runtimeNode.clap = normalizeNodeGraphClapPluginBinding(node.clap);
       }
       if (node.type === "samplePlayer" || node.type === "sampleLooper" || node.type === "audioPlayer") {
         runtimeNode.sample = { id: normalizeNodeGraphSampleId(node.sample?.id) };
@@ -149,24 +128,6 @@ function nodeGraphBuildLiveParameterNodesForPatch(patch, activeNodeIds = null) {
           node.paramMeta?.[parameter.key],
         ) || nodeGraphParameterDefinitionMetadata(parameter);
       }
-      if (node.type === "clapPlugin") {
-        for (const [key, metadata] of Object.entries(node.paramMeta || {})) {
-          if (Object.hasOwn(paramMeta, key)) {
-            continue;
-          }
-          const normalizedMetadata = normalizeNodeGraphPatchParameterMetadata(node.type, key, metadata);
-          if (!normalizedMetadata) {
-            continue;
-          }
-          paramMeta[key] = normalizedMetadata;
-          params[key] = normalizeNodeGraphPatchParameter(
-            node.type,
-            key,
-            Object.hasOwn(node.params || {}, key) ? node.params[key] : normalizedMetadata.def,
-            normalizedMetadata,
-          );
-        }
-      }
       const runtimeNode = {
         id: node.id,
         paramMeta,
@@ -181,9 +142,6 @@ function nodeGraphBuildLiveParameterNodesForPatch(patch, activeNodeIds = null) {
         if (runtimeNode.moduleGroup.sourcePatch) {
           runtimeNode.moduleGroupPlan = nodeGraphBuildLivePlanForPatch(runtimeNode.moduleGroup.sourcePatch);
         }
-      }
-      if (node.type === "clapPlugin") {
-        runtimeNode.clap = normalizeNodeGraphClapPluginBinding(node.clap);
       }
       if (node.type === "samplePlayer" || node.type === "sampleLooper" || node.type === "audioPlayer") {
         runtimeNode.sample = { id: normalizeNodeGraphSampleId(node.sample?.id) };

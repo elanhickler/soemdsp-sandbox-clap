@@ -6,7 +6,7 @@ function normalizeNodeGraphPatchParameter(type, key, value, metadata = null) {
   const parameter = nodeGraphModuleDefinitions[type]?.parameters?.find(
     (candidate) => candidate.key === key,
   );
-  if (!parameter && type !== "clapPlugin") {
+  if (!parameter) {
     return null;
   }
   const number = Number(value);
@@ -124,24 +124,6 @@ function validateNodeGraphPatch(patch) {
         metadata,
       );
     }
-    if (type === "clapPlugin") {
-      for (const [key, sourceMetadata] of Object.entries(node.paramMeta || {})) {
-        if (Object.hasOwn(paramMeta, key)) {
-          continue;
-        }
-        const metadata = normalizeNodeGraphPatchParameterMetadata(type, key, sourceMetadata);
-        if (!metadata) {
-          continue;
-        }
-        paramMeta[key] = metadata;
-        params[key] = normalizeNodeGraphPatchParameter(
-          type,
-          key,
-          Object.hasOwn(node.params || {}, key) ? node.params[key] : metadata.def,
-          metadata,
-        );
-      }
-    }
     ids.add(id);
     const normalizedNode = {
       gx,
@@ -186,9 +168,6 @@ function validateNodeGraphPatch(patch) {
     }
     if (type === "moduleGroup") {
       normalizedNode.moduleGroup = normalizeNodeGraphModuleGroup(node.moduleGroup);
-    }
-    if (type === "clapPlugin") {
-      normalizedNode.clap = normalizeNodeGraphClapPluginBinding(node.clap);
     }
     if (
       (type === "samplePlayer" || type === "sampleLooper" || type === "audioPlayer") &&
@@ -553,11 +532,6 @@ function applyNodeGraphPatchToDom() {
       syncNodeGraphTextBoxElement(element, patchNode);
     } else if (nodeGraphModuleDefinitions[patchNode.type]?.layout === "graph") {
       syncNodeGraphGraphElement(element, patchNode);
-    } else if (
-      nodeGraphModuleDefinitions[patchNode.type]?.layout === "clapPlugin" &&
-      typeof syncNodeGraphClapPluginElement === "function"
-    ) {
-      syncNodeGraphClapPluginElement(element, patchNode);
     }
   }
   syncNodeGraphInputModuleLiveState();

@@ -5024,26 +5024,6 @@ function evaluateNodeGraphPlanFrame(runtime, sampleRate, frame, frames) {
       value = {
         Out: mixInput(nodeId, "In"),
       };
-    } else if (node?.type === "clapPlugin") {
-      const externalOutput = runtime.externalClapOutputs?.get(nodeId);
-      if (externalOutput) {
-        const absoluteFrame = Number.isFinite(runtime.absoluteFrame) ? runtime.absoluteFrame : frame;
-        value = {};
-        for (const [port, samples] of Object.entries(externalOutput)) {
-          value[port] = nodeGraphSafeFilterNumber(
-            Number(samples?.[absoluteFrame]) || 0,
-            runtime,
-            nodeId,
-            null,
-            `CLAP ${port} output`,
-          );
-        }
-      } else {
-        value = {
-          Left: 0,
-          Right: 0,
-        };
-      }
     } else if (node?.type === "output") {
       const mono = mixInput(nodeId, "Mono");
       const left = mixInput(nodeId, "Left");

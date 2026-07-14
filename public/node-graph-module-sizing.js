@@ -78,7 +78,6 @@ function nodeGraphModuleTypeHasHideableOscilloscope(type) {
   const layout = nodeGraphModuleDefinitions[type]?.layout;
   return Boolean(nodeGraphModuleDefinitions[type]) && ![
     "canvas",
-    "clapPlugin",
     "graph",
     "image",
     "keyboardController",

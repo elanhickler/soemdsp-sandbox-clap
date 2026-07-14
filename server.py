@@ -16,7 +16,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
-ROOT = Path(__file__).resolve().parent
+# SOEMDSP_SANDBOX_ROOT lets the native (Tauri) wrapper point the server at a
+# writable data directory containing public/, native_modules/, saved-patches/.
+_env_root = os.environ.get("SOEMDSP_SANDBOX_ROOT", "").strip()
+ROOT = Path(_env_root).resolve() if _env_root else Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 BUILD_NUMBER = "20260777"
 VERSION_FILE = ROOT / "VERSION"

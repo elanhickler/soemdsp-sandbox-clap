@@ -54,7 +54,6 @@ const nodeGraphModuleStoreTypes = Object.freeze([
   "noiseGenerator",
   "randomWalk",
   "fractalBrownianNoise",
-  "clapPlugin",
   "codeblock",
   "graph",
   "graph2",
@@ -580,13 +579,6 @@ const nodeGraphModuleStoreCatalog = Object.freeze({
     category: "Noise",
     description: "Three-axis layered fBm motion source with octave, persistence, scale, and seed controls for rough organic drift.",
     notes: ["out x/y/z", "seeded value noise", "slow terrain motion"],
-  },
-  clapPlugin: {
-    category: "Audio",
-    developerOnly: true,
-    description: "Browser-side shell for a local CLAP host plugin. Stores plugin identity and can use a host instance during bounded Render Sample.",
-    label: "CLAP Plugin",
-    notes: ["local host", "native plugin", "offline render"],
   },
   codeblock: {
     category: "Controllers",

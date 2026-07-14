@@ -1018,7 +1018,6 @@ function clearNodeUserStartupLocalStorage() {
     "soemdsp-sandbox.",
   ];
   const exactKeys = [
-    "nodeGraphClapHostBaseUrl",
     "signalPlotSettings",
   ];
   let removed = 0;

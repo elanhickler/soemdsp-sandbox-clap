@@ -1183,24 +1183,6 @@ function handleNodeGraphLiveWorkletMessage(event) {
   }
 }
 
-function nodeGraphLiveClapNodes(plan = {}) {
-  return (plan.nodes || []).filter((node) => node?.type === "clapPlugin");
-}
-
-function nodeGraphLiveClapNodeTitle(node) {
-  return nodeGraphPatchNodeTitle(nodeGraphPatchNode(node?.id) || node);
-}
-
-function assertNodeGraphLivePlanSupportsClap(plan = {}) {
-  const clapNodes = nodeGraphLiveClapNodes(plan);
-  if (!clapNodes.length) {
-    return;
-  }
-  const names = clapNodes.map((node) => nodeGraphLiveClapNodeTitle(node)).join(", ");
-  const error = new Error(`Live Audio does not route CLAP Plugin nodes yet. Use Render Sample for CLAP processing: ${names}`);
-  error.issues = clapNodes.map((node) => `Live Audio CLAP routing unavailable: ${nodeGraphLiveClapNodeTitle(node)}`);
-  throw error;
-}
 
 function nodeGraphLivePlanErrorIssues(error) {
   return Array.isArray(error?.issues) && error.issues.length
@@ -1282,7 +1264,6 @@ async function sendNodeGraphLivePlan() {
     if (typeof nodeGraphEnsureLiveSamplesForPlan === "function") {
       await nodeGraphEnsureLiveSamplesForPlan(plan, nodeGraphMvp.patch);
     }
-    assertNodeGraphLivePlanSupportsClap(plan);
     const audio = nodeGraphAudioDerivation(nodeGraphMvp.patch);
     const planShapeSignature = nodeGraphLivePlanShapeSignature(plan);
     const canSendConnectionUpdate = Boolean(
@@ -1742,7 +1723,7 @@ async function createNodeGraphLiveWorkletNode(context, plan = null) {
     throw new Error("AudioWorklet unavailable");
   }
   await nodeGraphLiveAwaitStartup(
-    context.audioWorklet.addModule("./public/node-live-audio-worklet.js?v=ping-pong-delay-20260709"),
+    context.audioWorklet.addModule("./public/node-live-audio-worklet.js?v=tb303-fallback-20260710"),
     "AudioWorklet startup timed out",
   );
   const workletNode = new AudioWorkletNode(
@@ -1899,7 +1880,6 @@ async function startNodeGraphLiveAudio(outputSerial = nodeGraphMvp.live.outputTo
     }
 
     const plan = nodeGraphBuildLivePlan();
-    assertNodeGraphLivePlanSupportsClap(plan);
     const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextConstructor) {
       throw new Error("Web Audio API unavailable");

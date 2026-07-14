@@ -48,7 +48,6 @@ const nodeGraphNodeLabels = Object.freeze({
   noiseGenerator: "Noise Generator",
   randomWalk: "Random Walk",
   fractalBrownianNoise: "Fractal Brownian Noise",
-  clapPlugin: "CLAP Plugin",
   gain: "Gain",
   bias: "Bias",
   rotate3dTo2d: "Rotation 3D to 2D",
@@ -1699,12 +1698,6 @@ const nodeGraphModuleDefinitions = Object.freeze({
       { defaultValue: "1", key: "level", label: "Level", max: "1", mid: "0.5", min: "0", nonlinearSlider: false, step: "any" },
     ],
   },
-  clapPlugin: {
-    inputs: ["Left", "Right"],
-    layout: "clapPlugin",
-    outputs: ["Left", "Right"],
-    parameters: [],
-  },
   gain: {
     inputs: ["In"],
     outputs: ["Out"],
@@ -3090,7 +3083,6 @@ function nodeGraphModuleProducesOutputWithoutSignalInput(type) {
     "bloomGlow",
     "canvas",
     "chromaColor",
-    "clapPlugin",
     "clock",
     "clockDivider",
     "codeblock",

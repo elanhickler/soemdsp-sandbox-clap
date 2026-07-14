@@ -469,7 +469,6 @@ function nodeGraphModuleLayoutClassNames(type, definition, layout) {
     classes.push("audio-player-layout");
   }
   const layoutClasses = {
-    clapPlugin: "clap-plugin-layout",
     filterCurve: "filter-curve-layout",
     graph: "graph-node-layout",
     image: "image-node-layout",
@@ -668,18 +667,6 @@ function createNodeGraphModuleElement(type, node) {
     appendNodeGraphModuleIoSection(article, ioSection, node, inputPorts, outputPorts);
   } else if (layout === "speakerProtection") {
     article.append(createNodeGraphSpeakerProtectionBody(node));
-    const ioSection = document.createElement("div");
-    ioSection.className = "dsp-node-io-section";
-    const inputColumn = createNodeGraphIoColumn(node, type, inputPorts, "input");
-    const outputColumn = createNodeGraphIoColumn(node, type, outputPorts, "output");
-    ioSection.append(inputColumn || document.createElement("div"));
-    ioSection.append(outputColumn || document.createElement("div"));
-    appendNodeGraphModuleIoSection(article, ioSection, node, inputPorts, outputPorts);
-  } else if (definition.layout === "clapPlugin") {
-    if (typeof createNodeGraphClapPluginBody === "function") {
-      article.append(createNodeGraphClapPluginBody(node));
-    }
-
     const ioSection = document.createElement("div");
     ioSection.className = "dsp-node-io-section";
     const inputColumn = createNodeGraphIoColumn(node, type, inputPorts, "input");

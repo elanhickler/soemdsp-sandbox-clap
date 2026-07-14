@@ -4619,7 +4619,7 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   }
 
   createTb303FilterState() {
-    return { nativeHandle: 0 };
+    return { y: [0, 0, 0, 0], hpX: 0, hpY: 0, nativeHandle: 0 };
   }
 
   destroyPassiveFilterNativeState(state) {
@@ -6734,27 +6734,88 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
   }
 
   tb303FilterSample(state, input, params, rate = sampleRate) {
-    if (!this.nativeTb303FilterReady) {
-      throw new Error("native TB-303 Filter not ready");
+    if (this.nativeTb303FilterReady) {
+      try {
+        if (!state.nativeHandle) {
+          state.nativeHandle = this.nativeTb303Filter.soemdsp_tb303_filter_create();
+        }
+        if (state.nativeHandle) {
+          return this.safeFilterNumber(
+            this.nativeTb303Filter.soemdsp_tb303_filter_sample(
+              state.nativeHandle,
+              this.safeFilterNumber(input, state),
+              Math.max(200, this.safeFilterNumber(params.cutoff, state)),
+              Math.max(0, Math.min(100, this.safeFilterNumber(params.resonance, state))),
+              Math.max(0, Math.min(14, Math.round(Number(params.mode) || 4))),
+              Number(params.drive) || 0,
+              Math.max(1, Number(rate) || sampleRate || 44100),
+            ),
+            state,
+          );
+        }
+      } catch (error) {
+        this.nativeTb303FilterReady = false;
+        state.nativeHandle = 0;
+        this.port.postMessage({
+          type: "nativeModuleStatus",
+          name: "tb303_filter",
+          status: "disabled",
+          message: String(error?.message || error || "native TB-303 Filter failed"),
+        });
+      }
     }
-    if (!state.nativeHandle) {
-      state.nativeHandle = this.nativeTb303Filter.soemdsp_tb303_filter_create();
+    return this.tb303FilterSampleJs(state, input, params, rate);
+  }
+
+  tb303FilterSampleJs(state, input, params, rate = sampleRate) {
+    const safeRate = Math.max(1, Number(rate) || sampleRate || 44100);
+    const safeCutoff = Math.max(200, Math.min(20000, Math.min(safeRate * 0.49, this.safeFilterNumber(params.cutoff, state) || 1000)));
+    const resonanceRaw = Math.max(0, Math.min(1, this.safeFilterNumber(params.resonance, state) * 0.01));
+    const drive = Number(params.drive) || 0;
+    const driveFactor = Math.pow(10, Math.max(-24, Math.min(24, drive)) / 20);
+    const safeMode = Math.max(0, Math.min(14, Math.round(Number(params.mode) || 4)));
+
+    const r = (1 - Math.exp(-3 * resonanceRaw)) / (1 - Math.exp(-3));
+
+    const wc = Math.max(1e-9, Math.min(Math.PI * 0.98, (2 * Math.PI * safeCutoff) / safeRate));
+    const sinWc = Math.sin(wc);
+    const cosWc = Math.cos(wc);
+    const tanWc = Math.tan(0.25 * (wc - Math.PI));
+    const denomA = sinWc - cosWc * tanWc;
+    const a1FullRes = Math.abs(denomA) < 1e-15 ? -1 : tanWc / denomA;
+    const a1NoRes = -Math.exp(-wc);
+    const a1 = r * a1FullRes + (1 - r) * a1NoRes;
+    const b0 = 1 + a1;
+    const gsqD = Math.max(1e-12, 1 + a1 * a1 + 2 * a1 * cosWc);
+    const gsq = (b0 * b0) / gsqD;
+    const k = r / Math.max(1e-24, gsq * gsq);
+
+    if (!state.hpP || state.lastRate !== safeRate) {
+      state.hpP = Math.exp((-2 * Math.PI * 150) / safeRate);
+      state.hpB0 = (1 + state.hpP) * 0.5;
+      state.lastRate = safeRate;
     }
-    if (!state.nativeHandle) {
-      throw new Error("native TB-303 Filter failed to create instance");
-    }
-    return this.safeFilterNumber(
-      this.nativeTb303Filter.soemdsp_tb303_filter_sample(
-        state.nativeHandle,
-        this.safeFilterNumber(input, state),
-        Math.max(200, this.safeFilterNumber(params.cutoff, state)),
-        Math.max(0, Math.min(100, this.safeFilterNumber(params.resonance, state))),
-        Math.max(0, Math.min(14, Math.round(Number(params.mode) || 4))),
-        Number(params.drive) || 0,
-        Math.max(1, Number(rate) || sampleRate || 44100),
-      ),
-      state,
-    );
+    const fbIn = k * (state.y[3] || 0);
+    const fbHp = this.safeFilterNumber(state.hpB0 * (fbIn - state.hpX) + state.hpP * state.hpY, state);
+    state.hpX = fbIn;
+    state.hpY = fbHp;
+
+    const safeIn = this.safeFilterNumber(input, state);
+    const y = state.y;
+    const y0 = this.safeFilterNumber(0.125 * driveFactor * safeIn - fbHp, state);
+    y[0] = this.safeFilterNumber(y0 + a1 * (y0 - y[0]), state);
+    y[1] = this.safeFilterNumber(y[0] + a1 * (y[0] - y[1]), state);
+    y[2] = this.safeFilterNumber(y[1] + a1 * (y[1] - y[2]), state);
+    y[3] = this.safeFilterNumber(y[2] + a1 * (y[2] - y[3]), state);
+
+    const modes = [
+      [1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1],
+      [1, -1, 0, 0, 0], [1, -2, 1, 0, 0], [1, -3, 3, -1, 0], [1, -4, 6, -4, 1],
+      [0, 0, 1, -2, 1], [0, 0, 0, 1, -1], [0, 1, -3, 3, -1], [0, 0, 1, -1, 0], [0, 1, -2, 1, 0], [0, 1, -1, 0, 0],
+    ];
+    const c = modes[safeMode] || modes[4];
+    const out = 8 * (c[0] * y0 + c[1] * y[0] + c[2] * y[1] + c[3] * y[2] + c[4] * y[3]);
+    return this.safeFilterNumber(out, state);
   }
 
   slewLimiterSample(state, input, upTime, downTime, rate = sampleRate) {
@@ -13095,11 +13156,6 @@ class NodeLiveAudioProcessor extends AudioWorkletProcessor {
       } else if (node?.type === "groupOutput") {
         value = {
           Out: mixInput(nodeId, "In"),
-        };
-      } else if (node?.type === "clapPlugin") {
-        value = {
-          Left: 0,
-          Right: 0,
         };
       } else if (node?.type === "output") {
         const outputMonoIn = mixInput(nodeId, "Mono");
