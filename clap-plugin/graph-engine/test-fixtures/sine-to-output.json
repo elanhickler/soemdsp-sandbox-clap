@@ -1,0 +1,25 @@
+{
+  "order": ["osc-1", "output"],
+  "outputNode": "output",
+  "nodes": [
+    {
+      "id": "osc-1",
+      "type": "osc",
+      "params": { "frequency": 440, "waveform": 4, "phase": 0, "level": 0.5 },
+      "paramMeta": {}
+    },
+    {
+      "id": "output",
+      "type": "output",
+      "params": { "volume": 0.8 },
+      "paramMeta": {}
+    }
+  ],
+  "connections": [
+    { "sourceNode": "osc-1", "sourcePort": "Out", "destinationNode": "output", "destinationPort": "Left" },
+    { "sourceNode": "osc-1", "sourcePort": "Out", "destinationNode": "output", "destinationPort": "Right" }
+  ],
+  "feedbackConnections": [],
+  "modulations": [],
+  "feedbackModulations": []
+}

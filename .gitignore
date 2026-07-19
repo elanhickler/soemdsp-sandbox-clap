@@ -25,3 +25,15 @@ clap-plugin/*.dll
 clap-plugin/*.lib
 clap-plugin/*.pdb
 clap-plugin/*.exp
+
+# graph-engine's own CLI test harness build output + rendered WAV
+# fixtures -- render_plan.exe and *.wav are reproducible from
+# scripts/build_graph_engine_test.ps1, not source.
+clap-plugin/graph-engine/*.exe
+clap-plugin/graph-engine/*.obj
+clap-plugin/graph-engine/test-fixtures/*.wav
+
+# scripts/build_sidecars.ps1's PyInstaller intermediate output (its
+# default --workpath, distinct from src-tauri/binaries/dist/ above,
+# which is that same script's --distpath).
+src-tauri/binaries/build/
