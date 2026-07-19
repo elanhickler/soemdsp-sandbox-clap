@@ -12,6 +12,11 @@
           "name": "binaries/soemdsp-server",
           "sidecar": true,
           "args": true
+        },
+        {
+          "name": "binaries/soemdsp-clap-host",
+          "sidecar": true,
+          "args": true
         }
       ]
     }

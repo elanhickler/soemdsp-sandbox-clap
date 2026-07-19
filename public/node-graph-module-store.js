@@ -27,6 +27,7 @@ const nodeGraphModuleGroupStorageKey = "soemdsp-sandbox.moduleGroups.v1";
 const nodeGraphModuleCatalogVisibilityStorageKey = "soemdsp-sandbox.moduleCatalogVisibility.v2";
 
 const nodeGraphModuleStoreDepartments = Object.freeze([
+  "CLAP",
   "Oscillator",
   "Chaos",
   "Jerobeam",
@@ -50,6 +51,10 @@ const nodeGraphModuleStoreDepartments = Object.freeze([
 ]);
 
 const nodeGraphModuleStoreVisualGroups = Object.freeze([
+  {
+    label: "CLAP",
+    departments: Object.freeze(["CLAP"]),
+  },
   {
     label: "Generate",
     departments: Object.freeze(["Oscillator", "Chaos", "Jerobeam", "Noise", "Drum", "Envelope"]),
@@ -78,6 +83,11 @@ const nodeGraphModuleStoreVisualGroupByDepartment = Object.freeze(
 );
 
 const nodeGraphModuleStoreDepartmentAds = Object.freeze({
+  CLAP: {
+    symbol: "⧉",
+    title: "CLAP",
+    pitch: "Host a real installed CLAP plugin from a local companion process and run your patch's audio through it.",
+  },
   Oscillator: {
     symbol: "∿",
     title: "Oscillator",
@@ -471,8 +481,7 @@ const nodeGraphModuleStoreCatalog = Object.freeze({
     notes: ["real pi digits", "stereo independent seeds", "noise color", "gaussian smoothing", "native"],
   },
   clapPlugin: {
-    category: "Audio",
-    developerOnly: true,
+    category: "CLAP",
     description: "Browser-side shell for a local CLAP host plugin. Stores plugin identity and can use a host instance during bounded Render Sample.",
     label: "CLAP Plugin",
     notes: ["local host", "native plugin", "offline render"],

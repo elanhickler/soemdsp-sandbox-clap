@@ -782,17 +782,51 @@ body.node-slider-dragging.node-hide-mouse-while-dragging::after {
   background: var(--panel);
 }
 
-.node-clap-host-under-construction {
-  border-color: rgba(226, 168, 109, 0.22);
-  background:
-    linear-gradient(180deg, rgba(226, 168, 109, 0.08), rgba(17, 20, 24, 0.68));
+.node-clap-host-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: min(100%, 280px);
+  margin-right: auto;
 }
 
-.node-clap-host-strip > div {
+.node-clap-host-heading > div {
   display: grid;
   gap: 2px;
-  min-width: min(100%, 260px);
-  margin-right: auto;
+}
+
+/* Local process liveness dot -- deliberately distinct from the connect
+   button so "is the companion process running" is visible without a
+   click, since the URL box next to it otherwise reads as "type in a
+   remote server address" (which it isn't -- 127.0.0.1 only). */
+.node-clap-host-indicator {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.node-clap-host-indicator[data-state="connected"] {
+  background: var(--good);
+  box-shadow: 0 0 8px 1px var(--good);
+}
+
+.node-clap-host-indicator[data-state="error"] {
+  background: var(--warn);
+  box-shadow: 0 0 8px 1px var(--warn);
+}
+
+.node-clap-host-indicator[data-state="connecting"],
+.node-clap-host-indicator[data-state="checking"] {
+  background: var(--warn);
+  animation: node-clap-host-indicator-pulse 1s ease-in-out infinite;
+}
+
+@keyframes node-clap-host-indicator-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 }
 
 .node-clap-host-strip span {
@@ -850,6 +884,48 @@ body.node-slider-dragging.node-hide-mouse-while-dragging::after {
 
 .node-clap-host-strip button:disabled {
   opacity: 0.62;
+}
+
+.node-clap-host-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.node-clap-host-advanced {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.node-clap-host-advanced summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  list-style: none;
+}
+
+.node-clap-host-advanced summary::-webkit-details-marker {
+  display: none;
+}
+
+.node-clap-host-advanced summary::before {
+  content: "\25b8 ";
+}
+
+.node-clap-host-advanced[open] summary::before {
+  content: "\25be ";
+}
+
+.node-clap-host-advanced[open] {
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--line);
 }
 
 .audio-panel {
@@ -9252,6 +9328,18 @@ html.soemdsp-hide-ui .status-strip {
   grid-template-rows: var(--node-header-height) minmax(0, 1fr) minmax(var(--node-io-section-min-height), auto);
 }
 
+/* Without this override, .node-clap-plugin-body lands in the generic
+   .dsp-node row sized by --node-module-scope-height (a fixed ~2gu row
+   meant for a small display/scope widget) -- nowhere near enough for a
+   select + preset row + detail text + safety line + 8 action buttons +
+   a parameter list, so the body overflowed its row and visually
+   overlapped whatever sat below it. minmax(0, 1fr) lets that row use
+   the node's full (now much taller, see nodeGraphModuleHeightWidgetUnits'
+   clapPlugin case) height budget instead of a fixed small slice of it. */
+.dsp-node.clap-plugin-layout {
+  grid-template-rows: var(--node-header-height) minmax(0, 1fr) minmax(var(--node-io-section-min-height), auto);
+}
+
 .node-patch-command-body {
   display: grid;
   place-items: center;
@@ -9343,8 +9431,8 @@ html.soemdsp-hide-ui .status-strip {
   padding: 0;
 }
 
-.node-graph-workspace.module-buttons-hidden .dsp-node:not(.text-box-layout):not(.image-node-layout):not(.canvas-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout),
-.dsp-node.buttons-hidden:not(.text-box-layout):not(.image-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout) {
+.node-graph-workspace.module-buttons-hidden .dsp-node:not(.text-box-layout):not(.image-node-layout):not(.canvas-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout):not(.clap-plugin-layout),
+.dsp-node.buttons-hidden:not(.text-box-layout):not(.image-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout):not(.clap-plugin-layout) {
   grid-template-rows:
     var(--node-header-height)
     var(--node-module-scope-height)
@@ -9353,15 +9441,15 @@ html.soemdsp-hide-ui .status-strip {
     auto;
 }
 
-.node-graph-workspace.module-buttons-hidden .dsp-node:not(.text-box-layout):not(.image-node-layout):not(.canvas-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout)::after,
-.dsp-node.buttons-hidden:not(.text-box-layout):not(.image-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout)::after {
+.node-graph-workspace.module-buttons-hidden .dsp-node:not(.text-box-layout):not(.image-node-layout):not(.canvas-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout):not(.clap-plugin-layout)::after,
+.dsp-node.buttons-hidden:not(.text-box-layout):not(.image-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout):not(.clap-plugin-layout)::after {
   content: "";
   display: block;
   min-height: 0;
 }
 
-.node-graph-workspace.module-buttons-hidden .dsp-node:not(.text-box-layout):not(.image-node-layout):not(.canvas-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout) .dsp-node-body,
-.dsp-node.buttons-hidden:not(.text-box-layout):not(.image-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout) .dsp-node-body {
+.node-graph-workspace.module-buttons-hidden .dsp-node:not(.text-box-layout):not(.image-node-layout):not(.canvas-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout):not(.clap-plugin-layout) .dsp-node-body,
+.dsp-node.buttons-hidden:not(.text-box-layout):not(.image-node-layout):not(.visual-scope-layout):not(.trace-display-layout):not(.graph-node-layout):not(.slider-widget-layout):not(.knob-widget-layout):not(.sample-module-layout):not(.screen-space-shader-layout):not(.clap-plugin-layout) .dsp-node-body {
   align-content: start;
   grid-auto-rows: var(--node-body-row-height);
 }
@@ -9370,6 +9458,17 @@ html.soemdsp-hide-ui .status-strip {
   grid-auto-rows: auto;
   gap: 6px;
   padding: 8px;
+  /* align-self defaults to "start" for .dsp-node-body elsewhere in this
+     file, which makes a grid item size to its own content instead of
+     filling its track -- with that default, min-height:0/overflow-y:auto
+     below never actually engage (there's no filled track to overflow
+     against), and the body just grows past its row into the io section
+     below it. "stretch" is what makes this row's real estate (the
+     minmax(0, 1fr) track from .dsp-node.clap-plugin-layout) actually
+     apply to this element instead of being sized-to-content and ignored. */
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
   border-top: 1px solid rgba(128, 224, 224, 0.14);
   border-bottom: 1px solid rgba(128, 224, 224, 0.14);
   background: rgba(5, 10, 14, 0.28);

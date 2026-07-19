@@ -13,8 +13,8 @@
     }
   },
   "bundle": {
-    "active": false,
-    "targets": [],
-    "externalBin": ["binaries/soemdsp-server"]
+    "active": true,
+    "targets": ["nsis"],
+    "externalBin": ["binaries/soemdsp-server", "binaries/soemdsp-clap-host"]
   }
 }

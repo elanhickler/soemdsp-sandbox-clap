@@ -226,34 +226,44 @@ function setNodeGraphClapHostStatus(status, detail = "") {
   const connectButton = document.getElementById("nodeClapHostConnectButton");
   const pluginsButton = document.getElementById("nodeClapHostPluginsButton");
   const diagnosticsButton = document.getElementById("nodeClapHostDiagnosticsButton");
-  const commandButton = document.getElementById("nodeClapHostCommandButton");
+  const indicatorElement = document.getElementById("nodeClapHostIndicator");
   if (!statusElement || !detailElement || !connectButton) return;
 
-  if (nodeGraphClapHostUnderConstruction) {
-    statusElement.classList.add("warn");
-    statusElement.classList.remove("error");
-    statusElement.textContent = "CLAP Host: Under Construction";
-    detailElement.textContent = detail || "local companion UI is being built here under the render controls";
-    markNodeGraphClapHostButtonsUnderConstruction([
-      connectButton,
-      pluginsButton,
-      diagnosticsButton,
-      commandButton,
-    ]);
-    syncNodeGraphClapPluginElements();
-    return;
+  if (indicatorElement) {
+    indicatorElement.dataset.state = status;
   }
-
   statusElement.classList.toggle("warn", status !== "connected");
   statusElement.classList.toggle("error", status === "error");
-  connectButton.disabled = status === "connecting";
+  connectButton.disabled = status === "connecting" || status === "unavailable";
+  connectButton.textContent = status === "connecting" ? "Checking" : "Check Again";
   if (pluginsButton) {
     pluginsButton.disabled = status !== "connected";
   }
   if (diagnosticsButton) {
-    diagnosticsButton.disabled = status === "connecting";
+    diagnosticsButton.disabled = status === "connecting" || status === "unavailable";
   }
 
+  // A visitor with no local companion process to find at all (see the
+  // nodeGraphLocalDefaultPresetAllowed check in bindNodeGraphClapHostControls
+  // -- true for soundemote-site) never gets probed, so never see
+  // "connecting"/"error" -- they land here directly instead. This is the
+  // one honest thing the browser CAN say about CLAP hosting on its own:
+  // it structurally can't load native plugins itself, full stop, so point
+  // at the one place that can (the downloadable app) rather than dangling
+  // a "Check Again" button that will never succeed.
+  if (status === "unavailable") {
+    statusElement.textContent = "CLAP Plugins: Download Required";
+    detailElement.textContent = detail ||
+      "hosting a real CLAP plugin needs a native local process -- the browser can't load plugin binaries itself. Download the soemdsp-sandbox-clap app to use this.";
+    syncNodeGraphClapPluginElements();
+    return;
+  }
+
+  // "Local Plugin Host" (not "CLAP Host: Connected") is deliberate: this is
+  // a second OS process on this machine (tools/webui-clap-host), reached by
+  // a loopback fetch to 127.0.0.1, not a remote server. The wording here
+  // and the detail text below exist to keep that distinction obvious at a
+  // glance instead of reading like generic "connect to a server" UI.
   if (status === "connected") {
     const versionText = nodeGraphClapHostState.version
       ? ` ${nodeGraphClapHostState.version}`
@@ -261,25 +271,27 @@ function setNodeGraphClapHostStatus(status, detail = "") {
     const capabilityText = nodeGraphClapHostCanProcessAudio()
       ? "Render Sample CLAP processing available"
       : "Render Sample CLAP processing unavailable";
-    statusElement.textContent = `CLAP Host: Connected${versionText}`;
-    detailElement.textContent = detail || `local companion answered health check; ${capabilityText}; ${nodeGraphClapHostConfigSummary()}`;
+    statusElement.textContent = `Local Plugin Host: Running${versionText}`;
+    detailElement.textContent = detail || `local companion process answered; ${capabilityText}; ${nodeGraphClapHostConfigSummary()}`;
     syncNodeGraphClapPluginElements();
     return;
   }
   if (status === "connecting") {
-    statusElement.textContent = "CLAP Host: Connecting";
-    detailElement.textContent = `checking ${nodeGraphClapHostState.baseUrl}`;
+    statusElement.textContent = "Local Plugin Host: Checking";
+    detailElement.textContent = `looking for the local companion process at ${nodeGraphClapHostState.baseUrl} (this machine only)`;
     syncNodeGraphClapPluginElements();
     return;
   }
   if (status === "error") {
-    statusElement.textContent = "CLAP Host: Error";
-    detailElement.textContent = detail || nodeGraphClapHostState.lastError || "connection failed";
+    statusElement.textContent = "Local Plugin Host: Not Found";
+    detailElement.textContent = detail || nodeGraphClapHostState.lastError ||
+      "no local companion process answered; start it, then click Check Again";
     syncNodeGraphClapPluginElements();
     return;
   }
-  statusElement.textContent = "CLAP Host: Under Construction";
-  detailElement.textContent = detail || "local companion UI is being built here under the render controls";
+  statusElement.textContent = "Local Plugin Host: Not Running";
+  detailElement.textContent = detail ||
+    "no local CLAP host process detected on this machine yet; start it (see Advanced), then click Check Again";
   syncNodeGraphClapPluginElements();
 }
 
@@ -1017,6 +1029,53 @@ function syncNodeGraphClapPluginBody(body, patchNode) {
   const restoreStateButton = body.querySelector("[data-clap-plugin-restore-state]");
   const safety = body.querySelector("[data-clap-plugin-safety]");
   const paramList = body.querySelector("[data-clap-plugin-param-list]");
+  // The CLAP Plugin module is seamlessly part of every patch (see
+  // nodeGraphDefaultNodeConfigs) -- including on soundemote-site, where
+  // there's no local companion process to reach (see
+  // scripts/sync_soundemote_site.ps1 and nodeGraphLocalDefaultPresetAllowed).
+  // Rather than dangle a "Connect host first" / empty-catalog flow that can
+  // never succeed there, say the one true thing up front and stop: this
+  // needs the downloadable app.
+  if (!nodeGraphLocalDefaultPresetAllowed()) {
+    if (select) {
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Download the app to use CLAP plugins";
+      select.append(placeholder);
+      select.value = "";
+      select.disabled = true;
+    }
+    if (presetSelect) {
+      presetSelect.disabled = true;
+    }
+    if (presetSaveButton) {
+      presetSaveButton.disabled = true;
+    }
+    if (presetDeleteButton) {
+      presetDeleteButton.disabled = true;
+    }
+    if (detail) {
+      detail.textContent = "Hosting a real CLAP plugin needs a native local process -- the browser can't load plugin binaries itself. Download the soemdsp-sandbox-clap app to use this module.";
+    }
+    if (safety) {
+      safety.classList.remove("warn", "good");
+      safety.textContent = "";
+    }
+    for (const button of [createButton, deleteButton, refreshButton, resetSafetyButton, editorButton, closeEditorButton, saveStateButton, restoreStateButton]) {
+      if (button) {
+        button.disabled = true;
+      }
+    }
+    if (paramList) {
+      paramList.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "node-clap-plugin-param-empty";
+      empty.textContent = "Download the app to load real CLAP parameters here.";
+      paramList.append(empty);
+    }
+    return;
+  }
   if (select) {
     const selectedValue = binding.catalogId;
     select.replaceChildren();
@@ -1564,16 +1623,6 @@ function bindNodeGraphClapHostControls() {
   const hostUrlInput = document.getElementById("nodeClapHostUrl");
   nodeGraphClapHostState.baseUrl = loadNodeGraphClapHostBaseUrl();
   syncNodeGraphClapHostUrlInput();
-  if (nodeGraphClapHostUnderConstruction) {
-    markNodeGraphClapHostButtonsUnderConstruction([
-      connectButton,
-      pluginsButton,
-      diagnosticsButton,
-      commandButton,
-    ]);
-    setNodeGraphClapHostStatus("disconnected");
-    return;
-  }
   connectButton?.addEventListener("click", () => {
     connectNodeGraphClapHost();
   });
@@ -1599,7 +1648,18 @@ function bindNodeGraphClapHostControls() {
       connectNodeGraphClapHost();
     }
   });
-  setNodeGraphClapHostStatus("disconnected");
+  // Probe the local companion process automatically on load rather than
+  // waiting for a manual click -- the indicator dot + status text should
+  // just tell you whether it's running, the same way a dev server's
+  // "port in use" state is discoverable without you doing anything.
+  // A soundemote-site visitor (see scripts/sync_soundemote_site.ps1) has
+  // no local companion process to find at all -- skip the network probe
+  // that can only ever fail there and go straight to the honest state.
+  if (nodeGraphLocalDefaultPresetAllowed()) {
+    connectNodeGraphClapHost();
+  } else {
+    setNodeGraphClapHostStatus("unavailable");
+  }
 }
 
 if (document.readyState === "loading") {
